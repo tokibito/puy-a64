@@ -15,6 +15,8 @@ const
 
 function RunEmulator(const Args: TArray<string>): TProcessOutput;
 function RunQemu(const Args: TArray<string>): TProcessOutput;
+// What a shell command writes to a terminal of its own
+function RunInTerminal(const Command: string): string;
 // Compiles and runs a program with the arm64 `puy`, with an empty cache, on both
 procedure CheckProgram(const Name: string);
 // The same exit code and the same bytes on standard output, on both
@@ -45,6 +47,15 @@ begin
   Result := TCommand.Create('qemu-aarch64-static').Args(All).Output(False);
 end;
 
+function RunInTerminal(const Command: string): string;
+begin
+  Need(Emulator, 'puy build');
+  Result := TCommand.Create('script')
+      .Args(['-qec', Command, '/dev/null'])
+      .Output
+      .StdoutText;
+end;
+
 procedure Compare(const Args: TArray<string>; const Actual, Expected: TProcessOutput);
 begin
   Assert(Actual.Status.Code = Expected.Status.Code, Actual.StderrText);
@@ -67,14 +78,22 @@ begin
     TDirectory.Delete(Folder, True);
   TDirectory.CreateDirectory(Folder);
   Need(Emulator, 'puy build');
-  var Actual := TCommand.Create(Emulator).Env('TMPDIR', Folder).Input('Puy'#10).Args(Args).Output(
-    False
-  );
+  var Actual := TCommand.Create(Emulator)
+      .Env('TMPDIR', Folder)
+      .Input('Puy'#10)
+      .Args(Args)
+      .Output(
+        False
+      );
   var All: TArray<string> := ['-cpu', 'cortex-a53'];
   All := All + Args;
-  var Expected := TCommand.Create('qemu-aarch64-static').Env('PUY_HOME', Folder + '/qemu').Input(
-    'Puy'#10
-  ).Args(All).Output(False);
+  var Expected := TCommand.Create('qemu-aarch64-static')
+      .Env('PUY_HOME', Folder + '/qemu')
+      .Input(
+        'Puy'#10
+      )
+      .Args(All)
+      .Output(False);
   Compare(Args, Actual, Expected);
   Assert(Actual.StderrText = Expected.StderrText, Actual.StderrText);
 end;

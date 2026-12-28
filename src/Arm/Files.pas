@@ -10,6 +10,7 @@ uses
   System.Classes,
   System.Generics.Collections,
   System.IOUtils,
+  System.Math,
   System.SysUtils;
 
 type
@@ -48,9 +49,11 @@ type
     function IsDirectory(const Path: string): Boolean; virtual; abstract;
     function Exists(const Path: string): Boolean;
     function IsLink(const Path: string): Boolean; virtual; abstract;
-    function GetSize(const Path: string): Int64; virtual; abstract;
+    // What a link points to, as it is stored
+    function ReadLink(const Path: string): string; virtual; abstract;
+    // About a file or a directory; without FollowLink, about a link itself
+    function GetInfo(const Path: string; FollowLink: Boolean): TFileSystemInfo; virtual; abstract;
     // The time of the last write, as the nanoseconds since 1970
-    function GetTime(const Path: string): Int64; virtual; abstract;
     procedure SetTime(const Path: string; Nanos: Int64); virtual; abstract;
     function ReadAll(const Path: string): TBytes; virtual; abstract;
     function Open(const Path: string; Mode: TFileMode; Access: TFileAccess): TStream; virtual;
@@ -74,8 +77,8 @@ type
     function IsFile(const Path: string): Boolean; override;
     function IsDirectory(const Path: string): Boolean; override;
     function IsLink(const Path: string): Boolean; override;
-    function GetSize(const Path: string): Int64; override;
-    function GetTime(const Path: string): Int64; override;
+    function ReadLink(const Path: string): string; override;
+    function GetInfo(const Path: string; FollowLink: Boolean): TFileSystemInfo; override;
     procedure SetTime(const Path: string; Nanos: Int64); override;
     function ReadAll(const Path: string): TBytes; override;
     function Open(const Path: string; Mode: TFileMode; Access: TFileAccess): TStream; override;
@@ -107,8 +110,8 @@ type
     function IsFile(const Path: string): Boolean; override;
     function IsDirectory(const Path: string): Boolean; override;
     function IsLink(const Path: string): Boolean; override;
-    function GetSize(const Path: string): Int64; override;
-    function GetTime(const Path: string): Int64; override;
+    function ReadLink(const Path: string): string; override;
+    function GetInfo(const Path: string; FollowLink: Boolean): TFileSystemInfo; override;
     procedure SetTime(const Path: string; Nanos: Int64); override;
     function ReadAll(const Path: string): TBytes; override;
     function Open(const Path: string; Mode: TFileMode; Access: TFileAccess): TStream; override;
@@ -132,7 +135,7 @@ type
     function Seek(const Offset: Int64; Origin: TSeekOrigin): Int64; override;
   end;
 
-// A number for a path in the place of the inode, which Puy does not tell
+// A number for a path in the place of the inode, for files that have none (those in memory)
 function PathNumber(const Path: string): Int64;
 
 implementation
@@ -202,14 +205,14 @@ begin
   end;
 end;
 
-function THostFiles.GetSize(const Path: string): Int64;
+function THostFiles.ReadLink(const Path: string): string;
 begin
-  Result := TFile.GetSize(Path);
+  Result := TFile.GetSymLinkTarget(Path);
 end;
 
-function THostFiles.GetTime(const Path: string): Int64;
+function THostFiles.GetInfo(const Path: string; FollowLink: Boolean): TFileSystemInfo;
 begin
-  Result := TFile.GetLastWriteInstant(Path).ToUnixNanos;
+  Result := TFile.GetInfo(Path, FollowLink);
 end;
 
 procedure THostFiles.SetTime(const Path: string; Nanos: Int64);
@@ -241,9 +244,8 @@ end;
 
 procedure THostFiles.Rename(const Source, Target: string);
 begin
-  if TFile.Exists(Target) then
-    TFile.Delete(Target);
-  TFile.Move(Source, Target);
+  if not RenameFile(Source, Target) then
+    raise EInOutError.Create('cannot rename ' + Source);
 end;
 
 function THostFiles.Allows(const Path: string): Boolean;
@@ -323,14 +325,25 @@ begin
   Result := False;
 end;
 
-function TMemoryFiles.GetSize(const Path: string): Int64;
+function TMemoryFiles.ReadLink(const Path: string): string;
 begin
-  Result := Find(Path).Size;
+  raise EInOutError.Create('not a link: ' + Path);
 end;
 
-function TMemoryFiles.GetTime(const Path: string): Int64;
+function TMemoryFiles.GetInfo(const Path: string; FollowLink: Boolean): TFileSystemInfo;
 begin
-  Result := Find(Path).Time;
+  var F := Find(Resolve(Path));
+  if F = nil then
+    raise EInOutError.Create('no such file: ' + Path);
+  Result := Default(TFileSystemInfo);
+  Result.Size := F.Size;
+  if F.IsDirectory then
+  begin
+    Result.Kind := TFileKind.fkDirectory;
+    Result.Size := 4096;
+  end;
+  Result.HasModified := True;
+  Result.Modified := F.Time;
 end;
 
 procedure TMemoryFiles.SetTime(const Path: string; Nanos: Int64);
@@ -399,13 +412,11 @@ end;
 
 function TMemoryFileStream.Read(var Buffer: TBytes; Offset, Count: Integer): Integer;
 begin
-  Result := 0;
-  while (Result < Count) and (FAt < FFile.Size) do
-  begin
-    Buffer[Offset + Result] := FFile.Data[FAt];
-    Inc(Result);
-    Inc(FAt);
-  end;
+  Result := Max(0, Min(Count, FFile.Size - Integer(FAt)));
+  if Result = 0 then
+    Exit;
+  TArray.Copy<Byte>(FFile.Data, Buffer, Integer(FAt), Offset, Result);
+  Inc(FAt, Result);
 end;
 
 function TMemoryFileStream.Write(const Buffer: TBytes; Offset, Count: Integer): Integer;
@@ -419,8 +430,7 @@ begin
     SetLength(Grown, Finish * 2);
     FFile.Data := Grown;
   end;
-  for var I := 0 to Count - 1 do
-    FFile.Data[FAt + I] := Buffer[Offset + I];
+  TArray.Copy<Byte>(Buffer, FFile.Data, Offset, Integer(FAt), Count);
   FAt := Finish;
   if Finish > FFile.Size then
     FFile.Size := Finish;

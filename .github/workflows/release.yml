@@ -6,7 +6,7 @@ name: Release
 # SHA-256).
 #
 # Big files go to the release, not to artifacts. Pages takes its files as an artifact, though: it
-# holds the site alone (about 10 MB) and is deleted as soon as the site is deployed.
+# holds the site alone (about 11 MB) and is deleted as soon as the site is deployed.
 
 on:
   release:
@@ -34,7 +34,7 @@ jobs:
         shell: bash
         env:
           # Keep in step with `toolchain` in puy.toml
-          PUY_VERSION: 0.3.0
+          PUY_VERSION: 0.4.0
         run: |
           curl -fsSL "https://github.com/puy-lang/puy/releases/download/v${PUY_VERSION}/install.sh" | sh
           echo "$HOME/.puy/bin" >> "$GITHUB_PATH"
@@ -57,12 +57,11 @@ jobs:
           mkdir -p dist/zip
           for target in linux-x64 linux-arm64; do
             puy build --target "$target"
-            scripts/fetch-notices.sh "$target"
             folder="dist/zip/puy-arm-$TAG-$target"
-            mkdir -p "$folder/puy"
+            mkdir -p "$folder"
             cp "dist/$target/puy-arm" README.md LICENSE "$folder/"
             # The executable contains the runtime of Puy
-            cp build/notices/"$target"/* licenses/puy-libraries.txt "$folder/puy/"
+            puy licenses --with-text --include-toolchain --target "$target" > "$folder/THIRD-PARTY-LICENSES.txt"
             (cd dist/zip && zip -qr "puy-arm-$TAG-$target.zip" "puy-arm-$TAG-$target")
           done
           (cd site && zip -qr "../dist/zip/puy-arm-$TAG-site.zip" .)

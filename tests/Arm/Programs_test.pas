@@ -42,6 +42,41 @@ begin
 end;
 
 [Test]
+procedure FilesDirectoriesAndLinks;
+begin
+  var Folder := 'build/tests/links';
+  if TDirectory.Exists(Folder) then
+    TDirectory.Delete(Folder, True);
+  TDirectory.CreateDirectory(Folder + '/inner');
+  TFile.WriteAllText(Folder + '/file', 'text');
+  TFile.SetPermissions(
+    Folder + '/file',
+    [TFilePermission.fpOwnerRead, TFilePermission.fpOwnerExecute, TFilePermission.fpGroupRead]
+  );
+  TFile.CreateHardLink(Folder + '/hard', Folder + '/file');
+  TFile.CreateSymLink(Folder + '/soft', 'file');
+  TFile.CreateSymLink(Folder + '/folder', 'inner');
+  TFile.CreateSymLink(Folder + '/dangling', 'nothing');
+  var Args: TArray<string> := [Programs + 'stat', Folder];
+  for var Name in ['inner', 'file', 'hard', 'soft', 'folder', 'dangling', 'missing'] do
+    Args := Args + [Folder + '/' + Name];
+  CheckSame(Args);
+end;
+
+[Test]
+procedure Terminal;
+begin
+  // A terminal has no size until somebody sets it
+  for var Before in ['stty cols 0 rows 0; ', 'stty cols 100 rows 30; '] do
+  begin
+    var Expected := RunInTerminal(Before + 'qemu-aarch64-static ' + Programs + 'stat');
+    Assert(Expected.Contains('terminal 1: '), Expected);
+    var Actual := RunInTerminal(Before + Emulator + ' ' + Programs + 'stat');
+    Assert(Actual = Expected, Actual);
+  end;
+end;
+
+[Test]
 procedure StopsAtWhatItDoesNotHave;
 begin
   var Output := RunEmulator([Programs + 'unknown']);
