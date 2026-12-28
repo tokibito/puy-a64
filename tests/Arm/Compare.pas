@@ -42,7 +42,8 @@ end;
 
 function RunQemu(const Args: TArray<string>): TProcessOutput;
 begin
-  var All: TArray<string> := ['-cpu', 'cortex-a53'];
+  // Neoverse N1 has the atomic instructions of Armv8.1; the programs do not look for them
+  var All: TArray<string> := ['-cpu', 'neoverse-n1'];
   All := All + Args;
   Result := TCommand.Create('qemu-aarch64-static').Args(All).Output(False);
 end;

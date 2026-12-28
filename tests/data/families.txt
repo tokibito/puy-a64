@@ -13,6 +13,18 @@ addv h, v.4h | 0e71b841
 addv s, v.4s | 4eb1b841
 bic v.8h, # | 6f079604
 bic v.8h, #, lsl # | 6f00b5e2
+cas w, w, [x] | 88a17c62
+cas x, x, [x] | c8a17c62
+casal w, w, [x] | 88e1fc62
+casal x, x, [x] | c8e1fc62
+casalb w, w, [x] | 08e1fc62
+casalh w, w, [x] | 48e1fc62
+casb w, w, [x] | 08a17c62
+cash w, w, [x] | 48a17c62
+casp w, w, w, w, [x] | 08227c64
+caspal x, x, x, x, [x] | 4862fc64
+cls w, w | 5ac01441
+cls x, x | dac01441
 cmeq v.2d, v.2d, # | 4ee09841
 cmeq v.2s, v.2s, # | 0ea09841
 cmeq v.2s, v.2s, v.2s | 2ea38c41
@@ -155,7 +167,68 @@ ld4 {v.8b-v.8b}, [x] | 0c400361
 ld4 {v.8b-v.8b}, [x], x | 0cda0361
 ld4 {v.8h-v.8h}, [x] | 4c400761
 ld4 {v.8h-v.8h}, [x], x | 4cda0761
+ldaddal w, w, [x] | b8e10062
+ldaddal x, x, [x] | f8e10062
+ldaddalb w, w, [x] | 38e10062
+ldaddalh w, w, [x] | 78e10062
+ldapr w, [x] | b8bfc061
+ldapr x, [x] | f8bfc061
+ldaprb w, [x] | 38bfc061
+ldaprh w, [x] | 78bfc061
+ldaxp w, w, [x] | 887f8861
+ldclral w, w, [x] | b8e11062
+ldclral x, x, [x] | f8e11062
+ldclralb w, w, [x] | 38e11062
+ldclralh w, w, [x] | 78e11062
+ldeoral w, w, [x] | b8e12062
+ldeoral x, x, [x] | f8e12062
+ldeoralb w, w, [x] | 38e12062
+ldeoralh w, w, [x] | 78e12062
+ldnp q, q, [x, #] | ac408861
+ldnp w, w, [x, #] | 28420861
+ldnp x, x, [x, #] | a8410861
 ldp q, q, [x, #]! | adc10821
+ldpsw x, x, [x, #] | 69420861
+ldr d, # | 5c000041
+ldr q, # | 9c000081
+ldr s, # | 1c000041
+ldr w, # | 18000041
+ldr x, # | 58000041
+ldrsw x, # | 98000041
+ldsetal w, w, [x] | b8e13062
+ldsetal x, x, [x] | f8e13062
+ldsetalb w, w, [x] | 38e13062
+ldsetalh w, w, [x] | 78e13062
+ldsmaxal w, w, [x] | b8e14062
+ldsmaxal x, x, [x] | f8e14062
+ldsmaxalb w, w, [x] | 38e14062
+ldsmaxalh w, w, [x] | 78e14062
+ldsminal w, w, [x] | b8e15062
+ldsminal x, x, [x] | f8e15062
+ldsminalb w, w, [x] | 38e15062
+ldsminalh w, w, [x] | 78e15062
+ldtr w, [x, #] | b8408861
+ldtr x, [x, #] | f8408861
+ldtrb w, [x, #] | 38408861
+ldtrh w, [x, #] | 78408861
+ldtrsb w, [x, #] | 38c08861
+ldtrsb x, [x, #] | 38808861
+ldtrsh w, [x, #] | 78c08861
+ldtrsh x, [x, #] | 78808861
+ldtrsw x, [x, #] | b8808861
+ldumaxal w, w, [x] | b8e16062
+ldumaxal x, x, [x] | f8e16062
+ldumaxalb w, w, [x] | 38e16062
+ldumaxalh w, w, [x] | 78e16062
+lduminal w, w, [x] | b8e17062
+lduminal x, x, [x] | f8e17062
+lduminalb w, w, [x] | 38e17062
+lduminalh w, w, [x] | 78e17062
+ldxp x, x, [x] | c87f0861
+prfm pldl1keep, [x, #] | f9800860
+rev16 w, w | 5ac00441
+rev16 x, x | dac00441
+rev32 x, x | dac00841
 rev64 v.16b, v.16b | 4e200841
 rev64 v.2s, v.2s | 0ea00841
 rev64 v.4h, v.4h | 0e600841
@@ -240,6 +313,15 @@ st4 {v.8b-v.8b}, [x] | 0c000361
 st4 {v.8b-v.8b}, [x], x | 0c9a0361
 st4 {v.8h-v.8h}, [x] | 4c000761
 st4 {v.8h-v.8h}, [x], x | 4c9a0761
+stlxp w, w, w, [x] | 88248861
+stnp q, q, [x, #] | ac008861
+stnp w, w, [x, #] | 28020861
+stnp x, x, [x, #] | a8010861
+sttr w, [x, #] | b8008861
+sttr x, [x, #] | f8008861
+sttrb w, [x, #] | 38008861
+sttrh w, [x, #] | 78008861
+stxp w, x, x, [x] | c8240861
 sub v.16b, v.16b, v.16b | 6e238441
 sub v.2s, v.2s, v.2s | 2ea38441
 sub v.4h, v.4h, v.4h | 2e638441
@@ -247,6 +329,10 @@ sub v.4s, v.4s, v.4s | 6ea38441
 sub v.8b, v.8b, v.8b | 2e238441
 sub v.8h, v.8h, v.8h | 6e638441
 subs x, x, w, uxtb | eb21029f
+swpal w, w, [x] | b8e18062
+swpal x, x, [x] | f8e18062
+swpalb w, w, [x] | 38e18062
+swpalh w, w, [x] | 78e18062
 ucvtf d, w | 1e630041
 umax v.16b, v.16b, v.16b | 6e236441
 umax v.2s, v.2s, v.2s | 2ea36441

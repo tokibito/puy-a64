@@ -17,7 +17,7 @@ LEFT_OUT = ("svc", "bl", "b", "br", "blr", "ret", "sha256h", "sha256h2", "sha256
 
 
 def is_memory(name):
-    return name.startswith(("ld", "st")) or name == "sys"
+    return name.startswith(("ld", "st", "cas", "swp", "prfm")) or name == "sys"
 
 
 def is_jump(name):
@@ -32,7 +32,18 @@ def mutate(word, form_name):
         if name == "sys":
             return word & ~31 | 27
         word = word & ~0x3FF | 27 << 5 | random.randrange(26)
-        if name.startswith(("ldp", "stp")):
+        if name.startswith("casp"):
+            return word & ~(31 << 16 | 31) | 2 * random.randrange(6) << 16 | 2 * random.randrange(6, 12)
+        if word & 0x3F200C00 == 0x38200000 or name.startswith(("cas", "ldxp", "ldaxp", "stxp", "stlxp")):
+            # Different registers for all operands: the other cases are not defined for each of them
+            a, b, c = random.sample(range(26), 3)
+            if word & 0x3F000000 == 0x38000000:
+                return word & ~(31 << 16 | 31) | (31 if name.startswith("ldapr") else a) << 16 | b
+            word = word & ~31 | b
+            if not name.startswith(("ldxp", "ldaxp")):
+                word = word & ~(31 << 16) | a << 16
+            return word if name.startswith("cas") else word & ~(31 << 10) | c << 10
+        if name.startswith(("ldp", "stp", "ldnp", "stnp")):
             word = word & ~(31 << 10) | random.choice([r for r in range(26) if r != word & 31]) << 10
             if "#" not in form_name:
                 return word
@@ -175,6 +186,14 @@ _start:""")
             out.append(f"    mov x26, #{random.randrange(200)}")
             if mnemonic.startswith(("stxr", "stlxr")) and random.random() < 0.7:
                 out.append(f"    .inst 0x{word & 0xC0000000 | 0x085FFC00 | 27 << 5 | 26:08x} // ldaxr")
+            if mnemonic.startswith("cas") and random.random() < 0.6:  # so that the comparison holds
+                rs = word >> 16 & 31
+                if mnemonic.startswith("casp"):
+                    out.append(f"    .inst 0x{0x29400000 | (word >> 30 & 1) << 31 | rs + 1 << 10 | 27 << 5 | rs:08x} // ldp")
+                else:
+                    out.append(f"    .inst 0x{word & 0xC0000000 | 0x39400000 | 27 << 5 | rs:08x} // ldr")
+            if mnemonic.startswith(("stxp", "stlxp")) and random.random() < 0.7:
+                out.append(f"    .inst 0x{word & 0xC0000000 | 0x087F0000 | 31 << 10 | 27 << 5 | 26:08x} // ldxp")
         else:
             out.append("    mov x27, #0")
         out.append(f"    .inst 0x{word:08x} // {mnemonic} {operands}")

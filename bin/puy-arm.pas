@@ -1,11 +1,13 @@
 program PuyArm;
 
-// The command line of puy-arm: puy-arm [--stats] <program> [args...]
+// The command line of puy-arm: puy-arm [--stats] <program> [args...] runs a program, and
+// puy-arm --linux <kernel> [options] a whole computer (Arm.Linux)
 
 uses
   Arm.Cpu,
   Arm.Elf,
   Arm.Files,
+  Arm.Linux,
   Arm.Memory,
   Arm.Process,
   Puy.Net.HttpClient,
@@ -17,7 +19,8 @@ uses
   System.SysUtils;
 
 const
-  Usage = 'usage: puy-arm [--stats] <arm64 program> [arguments...]';
+  Usage =
+      'usage: puy-arm [--stats] <arm64 program> [arguments...]'#10'       puy-arm --linux <kernel image> [options]';
 
 function IsProgram(const Path: string): Boolean;
 begin
@@ -108,6 +111,14 @@ begin
 end;
 
 begin
+  if (ParamCount >= 1) and (ParamStr(1) = '--linux') then
+  begin
+    var Rest: TArray<string> := nil;
+    for var I := 2 to ParamCount do
+      Rest := Rest + [ParamStr(I)];
+    RunLinux(Rest);
+    Exit;
+  end;
   var Watch := TStopwatch.StartNew;
   var Code := 0;
   var Process: TGuestProcess := nil;
