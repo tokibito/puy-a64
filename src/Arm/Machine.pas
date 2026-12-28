@@ -39,6 +39,8 @@ type
     // The instructions of this slice up to the current one
     FDone: Int64;
     FInterruptLine: Boolean;
+    // The number in the last SVC
+    FCallNumber: Integer;
     FWaiting: Boolean;
     FStopped: Boolean;
     FState: TMachineState;
@@ -193,268 +195,279 @@ const
   // Written by tools/genloop.pas from Loop.tmpl and System.weights: do not edit
   // <generated numbers>
   opUNDECODED = 0;
-  opSTRBPOST = 1;
-  opLSRVW = 2;
-  opMSRDAIF = 3;
-  opBGE = 4;
-  opANDSX = 5;
-  opEORW = 6;
-  opMOVK = 7;
-  opADDW = 8;
-  opSTRW = 9;
-  opNOP = 10;
-  opADDXL = 11;
+  opADDX = 1;
+  opLDRXR = 2;
+  opANDSW = 3;
+  opCCMPWI = 4;
+  opLDRSBWPOST = 5;
+  opANDX = 6;
+  opCCMPW = 7;
+  opSUBSW = 8;
+  opBICW = 9;
+  opLDRSW = 10;
+  opSTRXR = 11;
   opMADDX = 12;
-  opORRWI = 13;
-  opEXTRW = 14;
-  opBGT = 15;
-  opSBFXW = 16;
-  opBICW = 17;
-  opORRXI = 18;
-  opANDSW = 19;
-  opADDUXTW = 20;
-  opLDPXPOST = 21;
-  opLDRB = 22;
-  opADDX = 23;
-  opBHI = 24;
-  opTBNZ = 25;
-  opSLOW = 26;
-  opCSELX = 27;
-  opANDX = 28;
-  opSTRQ = 29;
-  opBCOND = 30;
-  opCCMPW = 31;
-  opPAGEEND = 32;
-  opSTRXR = 33;
-  opBLO = 34;
-  opLDRSBWR = 35;
-  opUBFIZ = 36;
-  opANDSXI = 37;
-  opSTRB = 38;
-  opSETHIGH = 39;
-  opSTPW = 40;
-  opLDPXPRE = 41;
-  opLSLVW = 42;
-  opANDW = 43;
-  opB = 44;
-  opSTPXPRE = 45;
-  opCSINCW = 46;
-  opSTRBR = 47;
-  opCBNZW = 48;
-  opLDRSBWPOST = 49;
-  opBLT = 50;
-  opSUBW = 51;
-  opCMPW = 52;
-  opCBZW = 53;
-  opANDXI = 54;
-  opBEQ = 55;
-  opBHS = 56;
-  opSLOWF = 57;
-  opORRX = 58;
-  opSUBSWI = 59;
-  opCCMPWI = 60;
-  opEORXI = 61;
-  opEORX = 62;
-  opLSLWI = 63;
+  opPAGEEND = 13;
+  opANDSWI = 14;
+  opBLR = 15;
+  opCBZW = 16;
+  opCSELX = 17;
+  opCSINCX = 18;
+  opADDW = 19;
+  opADRX = 20;
+  opCMPWI = 21;
+  opCBZX = 22;
+  opNOP = 23;
+  opUBFX = 24;
+  opMOVX = 25;
+  opLDRBPOST = 26;
+  opBCOND = 27;
+  opADDSXTW = 28;
+  opLSLVW = 29;
+  opSETHIGH = 30;
+  opLSLVX = 31;
+  opBLS = 32;
+  opLDRBR = 33;
+  opLDRSBWR = 34;
+  opSTRQ = 35;
+  opBLE = 36;
+  opLDRQ = 37;
+  opORRWI = 38;
+  opMOVK = 39;
+  opCMPXI = 40;
+  opCBNZW = 41;
+  opSTRBR = 42;
+  opSXTW = 43;
+  opMRSREG = 44;
+  opLDRSBXR = 45;
+  opSUBXL = 46;
+  opSUBSWI = 47;
+  opCCMPX = 48;
+  opLSLWI = 49;
+  opANDSX = 50;
+  opSUBSXI = 51;
+  opLDRH = 52;
+  opSTRH = 53;
+  opTBNZ = 54;
+  opBLO = 55;
+  opORRW = 56;
+  opSUBSX = 57;
+  opMSRDAIF = 58;
+  opADDWL = 59;
+  opSLOWB = 60;
+  opSETW = 61;
+  opSBFXX = 62;
+  opSTPW = 63;
   opLDPW = 64;
-  opSUBXL = 65;
-  opCCMPX = 66;
-  opMOVW = 67;
-  opCMPXI = 68;
-  opMOVX = 69;
-  opCBZX = 70;
-  opCBNZX = 71;
-  opLDRSBXR = 72;
-  opCCMPXI = 73;
-  opCSINCX = 74;
-  opDAIFSET = 75;
-  opLSLVX = 76;
-  opCSELW = 77;
-  opCSNEGX = 78;
-  opLDRBPOST = 79;
-  opDAIFCLR = 80;
-  opSVC = 81;
-  opSUBSW = 82;
-  opLDRSW = 83;
-  opLDRQ = 84;
-  opLDPX = 85;
-  opMRSREG = 86;
-  opSETW = 87;
-  opLDRH = 88;
-  opBLS = 89;
-  opUBFX = 90;
-  opLDRWR = 91;
-  opMOVKW = 92;
-  opEORWI = 93;
-  opLSRVX = 94;
-  opLSLXI = 95;
-  opSTRX = 96;
-  opCMPWI = 97;
-  opCMPX = 98;
-  opSTPX = 99;
-  opLDRW = 100;
-  opTBZ = 101;
-  opSUBSXI = 102;
-  opSBFXX = 103;
-  opBLR = 104;
-  opADDWL = 105;
-  opSUBSX = 106;
-  opADRX = 107;
-  opSUBX = 108;
-  opANDWI = 109;
-  opLDRXR = 110;
-  opSXTW = 111;
-  opORRW = 112;
-  opANDSWI = 113;
-  opSLOWB = 114;
-  opSET = 115;
-  opADDXI = 116;
-  opLDRX = 117;
-  opBL = 118;
-  opBNE = 119;
-  opADDSXTW = 120;
-  opSTRH = 121;
-  opBLE = 122;
-  opLDRBR = 123;
-  opADDWI = 124;
-  opBR = 125;
+  opLSRVX = 65;
+  opBR = 66;
+  opSTRX = 67;
+  opADDXL = 68;
+  opEORX = 69;
+  opDAIFCLR = 70;
+  opSTRBPOST = 71;
+  opSVC = 72;
+  opEORXI = 73;
+  opLSRVW = 74;
+  opMOVKW = 75;
+  opUBFIZ = 76;
+  opSUBW = 77;
+  opSTRB = 78;
+  opLDPXPOST = 79;
+  opSET = 80;
+  opSTRW = 81;
+  opTBZ = 82;
+  opB = 83;
+  opCMPX = 84;
+  opLDRW = 85;
+  opBLT = 86;
+  opLDPXPRE = 87;
+  opANDW = 88;
+  opSBFXW = 89;
+  opDAIFSET = 90;
+  opCCMPXI = 91;
+  opORRXI = 92;
+  opBGT = 93;
+  opLSLXI = 94;
+  opUMADDL = 95;
+  opANDSXI = 96;
+  opEORW = 97;
+  opSTPXPRE = 98;
+  opLDRHR = 99;
+  opBHS = 100;
+  opBHI = 101;
+  opLDRWR = 102;
+  opLDRB = 103;
+  opLDPX = 104;
+  opANDWI = 105;
+  opADDWI = 106;
+  opCBNZX = 107;
+  opCSELW = 108;
+  opEXTRW = 109;
+  opADDUXTW = 110;
+  opBL = 111;
+  opBEQ = 112;
+  opSTPX = 113;
+  opBNE = 114;
+  opSUBX = 115;
+  opCMPW = 116;
+  opANDXI = 117;
+  opSLOW = 118;
+  opORRX = 119;
+  opEORWI = 120;
+  opCSNEGX = 121;
+  opBGE = 122;
+  opCSINCW = 123;
+  opSLOWF = 124;
+  opMOVW = 125;
+  opLDRX = 126;
+  opADDXI = 127;
   atUNDECODED = Int64(0) shl 56;
-  atSTRBPOST = Int64(1) shl 56;
-  atLSRVW = Int64(2) shl 56;
-  atMSRDAIF = Int64(3) shl 56;
-  atBGE = Int64(4) shl 56;
-  atANDSX = Int64(5) shl 56;
-  atEORW = Int64(6) shl 56;
-  atMOVK = Int64(7) shl 56;
-  atADDW = Int64(8) shl 56;
-  atSTRW = Int64(9) shl 56;
-  atNOP = Int64(10) shl 56;
-  atADDXL = Int64(11) shl 56;
+  atADDX = Int64(1) shl 56;
+  atLDRXR = Int64(2) shl 56;
+  atANDSW = Int64(3) shl 56;
+  atCCMPWI = Int64(4) shl 56;
+  atLDRSBWPOST = Int64(5) shl 56;
+  atANDX = Int64(6) shl 56;
+  atCCMPW = Int64(7) shl 56;
+  atSUBSW = Int64(8) shl 56;
+  atBICW = Int64(9) shl 56;
+  atLDRSW = Int64(10) shl 56;
+  atSTRXR = Int64(11) shl 56;
   atMADDX = Int64(12) shl 56;
-  atORRWI = Int64(13) shl 56;
-  atEXTRW = Int64(14) shl 56;
-  atBGT = Int64(15) shl 56;
-  atSBFXW = Int64(16) shl 56;
-  atBICW = Int64(17) shl 56;
-  atORRXI = Int64(18) shl 56;
-  atANDSW = Int64(19) shl 56;
-  atADDUXTW = Int64(20) shl 56;
-  atLDPXPOST = Int64(21) shl 56;
-  atLDRB = Int64(22) shl 56;
-  atADDX = Int64(23) shl 56;
-  atBHI = Int64(24) shl 56;
-  atTBNZ = Int64(25) shl 56;
-  atSLOW = Int64(26) shl 56;
-  atCSELX = Int64(27) shl 56;
-  atANDX = Int64(28) shl 56;
-  atSTRQ = Int64(29) shl 56;
-  atBCOND = Int64(30) shl 56;
-  atCCMPW = Int64(31) shl 56;
-  atPAGEEND = Int64(32) shl 56;
-  atSTRXR = Int64(33) shl 56;
-  atBLO = Int64(34) shl 56;
-  atLDRSBWR = Int64(35) shl 56;
-  atUBFIZ = Int64(36) shl 56;
-  atANDSXI = Int64(37) shl 56;
-  atSTRB = Int64(38) shl 56;
-  atSETHIGH = Int64(39) shl 56;
-  atSTPW = Int64(40) shl 56;
-  atLDPXPRE = Int64(41) shl 56;
-  atLSLVW = Int64(42) shl 56;
-  atANDW = Int64(43) shl 56;
-  atB = Int64(44) shl 56;
-  atSTPXPRE = Int64(45) shl 56;
-  atCSINCW = Int64(46) shl 56;
-  atSTRBR = Int64(47) shl 56;
-  atCBNZW = Int64(48) shl 56;
-  atLDRSBWPOST = Int64(49) shl 56;
-  atBLT = Int64(50) shl 56;
-  atSUBW = Int64(51) shl 56;
-  atCMPW = Int64(52) shl 56;
-  atCBZW = Int64(53) shl 56;
-  atANDXI = Int64(54) shl 56;
-  atBEQ = Int64(55) shl 56;
-  atBHS = Int64(56) shl 56;
-  atSLOWF = Int64(57) shl 56;
-  atORRX = Int64(58) shl 56;
-  atSUBSWI = Int64(59) shl 56;
-  atCCMPWI = Int64(60) shl 56;
-  atEORXI = Int64(61) shl 56;
-  atEORX = Int64(62) shl 56;
-  atLSLWI = Int64(63) shl 56;
+  atPAGEEND = Int64(13) shl 56;
+  atANDSWI = Int64(14) shl 56;
+  atBLR = Int64(15) shl 56;
+  atCBZW = Int64(16) shl 56;
+  atCSELX = Int64(17) shl 56;
+  atCSINCX = Int64(18) shl 56;
+  atADDW = Int64(19) shl 56;
+  atADRX = Int64(20) shl 56;
+  atCMPWI = Int64(21) shl 56;
+  atCBZX = Int64(22) shl 56;
+  atNOP = Int64(23) shl 56;
+  atUBFX = Int64(24) shl 56;
+  atMOVX = Int64(25) shl 56;
+  atLDRBPOST = Int64(26) shl 56;
+  atBCOND = Int64(27) shl 56;
+  atADDSXTW = Int64(28) shl 56;
+  atLSLVW = Int64(29) shl 56;
+  atSETHIGH = Int64(30) shl 56;
+  atLSLVX = Int64(31) shl 56;
+  atBLS = Int64(32) shl 56;
+  atLDRBR = Int64(33) shl 56;
+  atLDRSBWR = Int64(34) shl 56;
+  atSTRQ = Int64(35) shl 56;
+  atBLE = Int64(36) shl 56;
+  atLDRQ = Int64(37) shl 56;
+  atORRWI = Int64(38) shl 56;
+  atMOVK = Int64(39) shl 56;
+  atCMPXI = Int64(40) shl 56;
+  atCBNZW = Int64(41) shl 56;
+  atSTRBR = Int64(42) shl 56;
+  atSXTW = Int64(43) shl 56;
+  atMRSREG = Int64(44) shl 56;
+  atLDRSBXR = Int64(45) shl 56;
+  atSUBXL = Int64(46) shl 56;
+  atSUBSWI = Int64(47) shl 56;
+  atCCMPX = Int64(48) shl 56;
+  atLSLWI = Int64(49) shl 56;
+  atANDSX = Int64(50) shl 56;
+  atSUBSXI = Int64(51) shl 56;
+  atLDRH = Int64(52) shl 56;
+  atSTRH = Int64(53) shl 56;
+  atTBNZ = Int64(54) shl 56;
+  atBLO = Int64(55) shl 56;
+  atORRW = Int64(56) shl 56;
+  atSUBSX = Int64(57) shl 56;
+  atMSRDAIF = Int64(58) shl 56;
+  atADDWL = Int64(59) shl 56;
+  atSLOWB = Int64(60) shl 56;
+  atSETW = Int64(61) shl 56;
+  atSBFXX = Int64(62) shl 56;
+  atSTPW = Int64(63) shl 56;
   atLDPW = Int64(64) shl 56;
-  atSUBXL = Int64(65) shl 56;
-  atCCMPX = Int64(66) shl 56;
-  atMOVW = Int64(67) shl 56;
-  atCMPXI = Int64(68) shl 56;
-  atMOVX = Int64(69) shl 56;
-  atCBZX = Int64(70) shl 56;
-  atCBNZX = Int64(71) shl 56;
-  atLDRSBXR = Int64(72) shl 56;
-  atCCMPXI = Int64(73) shl 56;
-  atCSINCX = Int64(74) shl 56;
-  atDAIFSET = Int64(75) shl 56;
-  atLSLVX = Int64(76) shl 56;
-  atCSELW = Int64(77) shl 56;
-  atCSNEGX = Int64(78) shl 56;
-  atLDRBPOST = Int64(79) shl 56;
-  atDAIFCLR = Int64(80) shl 56;
-  atSVC = Int64(81) shl 56;
-  atSUBSW = Int64(82) shl 56;
-  atLDRSW = Int64(83) shl 56;
-  atLDRQ = Int64(84) shl 56;
-  atLDPX = Int64(85) shl 56;
-  atMRSREG = Int64(86) shl 56;
-  atSETW = Int64(87) shl 56;
-  atLDRH = Int64(88) shl 56;
-  atBLS = Int64(89) shl 56;
-  atUBFX = Int64(90) shl 56;
-  atLDRWR = Int64(91) shl 56;
-  atMOVKW = Int64(92) shl 56;
-  atEORWI = Int64(93) shl 56;
-  atLSRVX = Int64(94) shl 56;
-  atLSLXI = Int64(95) shl 56;
-  atSTRX = Int64(96) shl 56;
-  atCMPWI = Int64(97) shl 56;
-  atCMPX = Int64(98) shl 56;
-  atSTPX = Int64(99) shl 56;
-  atLDRW = Int64(100) shl 56;
-  atTBZ = Int64(101) shl 56;
-  atSUBSXI = Int64(102) shl 56;
-  atSBFXX = Int64(103) shl 56;
-  atBLR = Int64(104) shl 56;
-  atADDWL = Int64(105) shl 56;
-  atSUBSX = Int64(106) shl 56;
-  atADRX = Int64(107) shl 56;
-  atSUBX = Int64(108) shl 56;
-  atANDWI = Int64(109) shl 56;
-  atLDRXR = Int64(110) shl 56;
-  atSXTW = Int64(111) shl 56;
-  atORRW = Int64(112) shl 56;
-  atANDSWI = Int64(113) shl 56;
-  atSLOWB = Int64(114) shl 56;
-  atSET = Int64(115) shl 56;
-  atADDXI = Int64(116) shl 56;
-  atLDRX = Int64(117) shl 56;
-  atBL = Int64(118) shl 56;
-  atBNE = Int64(119) shl 56;
-  atADDSXTW = Int64(120) shl 56;
-  atSTRH = Int64(121) shl 56;
-  atBLE = Int64(122) shl 56;
-  atLDRBR = Int64(123) shl 56;
-  atADDWI = Int64(124) shl 56;
-  atBR = Int64(125) shl 56;
+  atLSRVX = Int64(65) shl 56;
+  atBR = Int64(66) shl 56;
+  atSTRX = Int64(67) shl 56;
+  atADDXL = Int64(68) shl 56;
+  atEORX = Int64(69) shl 56;
+  atDAIFCLR = Int64(70) shl 56;
+  atSTRBPOST = Int64(71) shl 56;
+  atSVC = Int64(72) shl 56;
+  atEORXI = Int64(73) shl 56;
+  atLSRVW = Int64(74) shl 56;
+  atMOVKW = Int64(75) shl 56;
+  atUBFIZ = Int64(76) shl 56;
+  atSUBW = Int64(77) shl 56;
+  atSTRB = Int64(78) shl 56;
+  atLDPXPOST = Int64(79) shl 56;
+  atSET = Int64(80) shl 56;
+  atSTRW = Int64(81) shl 56;
+  atTBZ = Int64(82) shl 56;
+  atB = Int64(83) shl 56;
+  atCMPX = Int64(84) shl 56;
+  atLDRW = Int64(85) shl 56;
+  atBLT = Int64(86) shl 56;
+  atLDPXPRE = Int64(87) shl 56;
+  atANDW = Int64(88) shl 56;
+  atSBFXW = Int64(89) shl 56;
+  atDAIFSET = Int64(90) shl 56;
+  atCCMPXI = Int64(91) shl 56;
+  atORRXI = Int64(92) shl 56;
+  atBGT = Int64(93) shl 56;
+  atLSLXI = Int64(94) shl 56;
+  atUMADDL = Int64(95) shl 56;
+  atANDSXI = Int64(96) shl 56;
+  atEORW = Int64(97) shl 56;
+  atSTPXPRE = Int64(98) shl 56;
+  atLDRHR = Int64(99) shl 56;
+  atBHS = Int64(100) shl 56;
+  atBHI = Int64(101) shl 56;
+  atLDRWR = Int64(102) shl 56;
+  atLDRB = Int64(103) shl 56;
+  atLDPX = Int64(104) shl 56;
+  atANDWI = Int64(105) shl 56;
+  atADDWI = Int64(106) shl 56;
+  atCBNZX = Int64(107) shl 56;
+  atCSELW = Int64(108) shl 56;
+  atEXTRW = Int64(109) shl 56;
+  atADDUXTW = Int64(110) shl 56;
+  atBL = Int64(111) shl 56;
+  atBEQ = Int64(112) shl 56;
+  atSTPX = Int64(113) shl 56;
+  atBNE = Int64(114) shl 56;
+  atSUBX = Int64(115) shl 56;
+  atCMPW = Int64(116) shl 56;
+  atANDXI = Int64(117) shl 56;
+  atSLOW = Int64(118) shl 56;
+  atORRX = Int64(119) shl 56;
+  atEORWI = Int64(120) shl 56;
+  atCSNEGX = Int64(121) shl 56;
+  atBGE = Int64(122) shl 56;
+  atCSINCW = Int64(123) shl 56;
+  atSLOWF = Int64(124) shl 56;
+  atMOVW = Int64(125) shl 56;
+  atLDRX = Int64(126) shl 56;
+  atADDXI = Int64(127) shl 56;
   // The numbers here of the operations of Arm.Cpu
-  FromUser: array[0..121] of Int64 = (
+  FromUser: array[0..123] of Int64 = (
     atUNDECODED,
     atLDPX,
     atSTPX,
-    atADDXI,
-    atLDRWR,
-    atLDRXR,
+    atSTPW,
+    atCCMPWI,
+    atANDSW,
+    atEORWI,
+    atEORX,
+    atLSRVW,
+    atEXTRW,
+    atADDW,
     atSUBXL,
     atBICW,
     atLDRQ,
+    atLDRXR,
+    atLDRHR,
     atCSELW,
     atMADDX,
     atCMPW,
@@ -462,16 +475,18 @@ const
     atLDPXPRE,
     atMOVK,
     atSETHIGH,
-    atSLOWF,
-    atSTRXR,
     atSET,
+    atADDXI,
     atSTRX,
     atBR,
+    atSLOWF,
     atPAGEEND,
     atLSLVX,
-    atSUBX,
+    atSTRXR,
     atSTRW,
     atADDWI,
+    atUBFX,
+    atSUBX,
     atANDSWI,
     atSLOWB,
     atBLR,
@@ -483,18 +498,17 @@ const
     atBLT,
     atSXTW,
     atSUBSXI,
-    atUBFX,
-    atNOP,
     atCSINCX,
-    atBLO,
-    atLDRBR,
+    atNOP,
     atB,
     atLDRW,
+    atBLO,
+    atBLE,
+    atBGT,
+    atLDRBR,
     atBNE,
     atBL,
     atMOVW,
-    atBLE,
-    atBGT,
     atSBFXX,
     atCSNEGX,
     atBGE,
@@ -502,6 +516,7 @@ const
     atMOVKW,
     atANDW,
     0,
+    atCMPX,
     atSTRH,
     atLDRH,
     atLSRVX,
@@ -509,13 +524,15 @@ const
     atLDPW,
     atLSLVW,
     atSTRB,
-    atCMPX,
-    atSLOW,
     atCBZW,
-    atCBNZX,
     atLDRB,
-    atADDXL,
+    atCBNZX,
     atCSELX,
+    atADDXL,
+    atANDWI,
+    atBEQ,
+    atCMPXI,
+    atLDRX,
     atSTRBPOST,
     atSBFXW,
     atORRWI,
@@ -535,45 +552,36 @@ const
     atLDRBPOST,
     atCSINCW,
     atCBNZW,
-    atTBNZ,
-    atANDWI,
-    atLDRX,
-    atBEQ,
-    atCMPXI,
-    atCMPWI,
-    atBHS,
     atANDXI,
-    atLDPXPOST,
+    atBHS,
+    atCMPWI,
+    atTBNZ,
+    atUMADDL,
     atSUBSWI,
     atSTRQ,
-    atSUBW,
-    atMOVX,
     atCBZX,
-    atSTPXPRE,
-    atBLS,
-    atADDX,
-    atBHI,
+    atSLOW,
+    atMOVX,
+    atLDPXPOST,
+    atSUBW,
     atORRX,
     atEORXI,
     atLDRSBWR,
     atANDSXI,
     atORRW,
-    atSTPW,
-    atCCMPWI,
+    atSTPXPRE,
+    atBLS,
+    atADDX,
+    atBHI,
     atLSLXI,
     atTBZ,
-    atANDSW,
-    atEORWI,
-    atEORX,
-    atLSRVW,
-    atEXTRW,
-    atADDW
+    atLDRWR
   );
 // </generated numbers>
 {$IFDEF COUNT_OPS}
   // <generated names>
   OpNames =
-      'UNDECODED STRBPOST LSRVW MSRDAIF BGE ANDSX EORW MOVK ADDW STRW NOP ADDXL MADDX ORRWI EXTRW BGT SBFXW BICW ORRXI ANDSW ADDUXTW LDPXPOST LDRB ADDX BHI TBNZ SLOW CSELX ANDX STRQ BCOND CCMPW PAGEEND STRXR BLO LDRSBWR UBFIZ ANDSXI STRB SETHIGH STPW LDPXPRE LSLVW ANDW B STPXPRE CSINCW STRBR CBNZW LDRSBWPOST BLT SUBW CMPW CBZW ANDXI BEQ BHS SLOWF ORRX SUBSWI CCMPWI EORXI EORX LSLWI LDPW SUBXL CCMPX MOVW CMPXI MOVX CBZX CBNZX LDRSBXR CCMPXI CSINCX DAIFSET LSLVX CSELW CSNEGX LDRBPOST DAIFCLR SVC SUBSW LDRSW LDRQ LDPX MRSREG SETW LDRH BLS UBFX LDRWR MOVKW EORWI LSRVX LSLXI STRX CMPWI CMPX STPX LDRW TBZ SUBSXI SBFXX BLR ADDWL SUBSX ADRX SUBX ANDWI LDRXR SXTW ORRW ANDSWI SLOWB SET ADDXI LDRX BL BNE ADDSXTW STRH BLE LDRBR ADDWI BR';
+      'UNDECODED ADDX LDRXR ANDSW CCMPWI LDRSBWPOST ANDX CCMPW SUBSW BICW LDRSW STRXR MADDX PAGEEND ANDSWI BLR CBZW CSELX CSINCX ADDW ADRX CMPWI CBZX NOP UBFX MOVX LDRBPOST BCOND ADDSXTW LSLVW SETHIGH LSLVX BLS LDRBR LDRSBWR STRQ BLE LDRQ ORRWI MOVK CMPXI CBNZW STRBR SXTW MRSREG LDRSBXR SUBXL SUBSWI CCMPX LSLWI ANDSX SUBSXI LDRH STRH TBNZ BLO ORRW SUBSX MSRDAIF ADDWL SLOWB SETW SBFXX STPW LDPW LSRVX BR STRX ADDXL EORX DAIFCLR STRBPOST SVC EORXI LSRVW MOVKW UBFIZ SUBW STRB LDPXPOST SET STRW TBZ B CMPX LDRW BLT LDPXPRE ANDW SBFXW DAIFSET CCMPXI ORRXI BGT LSLXI UMADDL ANDSXI EORW STPXPRE LDRHR BHS BHI LDRWR LDRB LDPX ANDWI ADDWI CBNZX CSELW EXTRW ADDUXTW BL BEQ STPX BNE SUBX CMPW ANDXI SLOW ORRX EORWI CSNEGX BGE CSINCW SLOWF MOVW LDRX ADDXI';
 // </generated names>
 {$ENDIF}
 
@@ -640,7 +648,7 @@ begin
   SetFixed(SysMpidr, $80000000);
   SetFixed(SysPfr0, $11); // EL1 and EL0 in AArch64 only; floating point and Advanced SIMD
   SetFixed(SysDfr0, $6); // the debug architecture of Armv8.0
-  SetFixed(SysIsar0, $200000); // the atomic instructions
+  SetFixed(SysIsar0, $210000); // the atomic instructions and CRC-32
   SetFixed(SysIsar2, $10000); // the instructions that copy and set memory
   SetFixed(SysMmfr0, $0F000002); // physical addresses of 40 bits; pages of 4 KiB only
   SetFixed($4800, 0); // CCSIDR_EL1
@@ -734,6 +742,8 @@ begin
   end;
   if W = $D503207F then
     Exit(atSLOWB or W); // WFI
+  if (W and $FFE0001F) = $D4000001 then
+    Exit(atSVC or (((W shr 5) and $FFFF) shl 24));
   // The barriers but CLREX: everything happens in order here
   if ((W and $FFFFF01F) = $D503301F) and ((W and $E0) <> $40) then
     Exit(atNOP);
@@ -834,214 +844,21 @@ begin
         begin
           // <generated loop>
           I := I + 1;
-          if Op >= atCBZX then
+          if Op >= atSET then
           begin
-            if Op >= atADRX then
+            if Op >= atBL then
             begin
               if Op >= atLDRX then
               begin
-                if Op < atBL then
+                if Op >= atADDXI then
                 begin
-                  // LDRX
-                  var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                  if A and 7 = 0 then
-                  begin
-                    X[Op and 63] := Ram[(A + Reads[(A shr 12) and Slots]) shr 3];
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  X[Op and 63] := FSpace.Load64(A);
+                  // ADDXI
+                  X[Op and 63] := X[(Op shr 6) and 63] + Integer(Op shr 24);
                   Op := Code[I];
                   Continue;
                 end;
-                if Op < atADDSXTW then
-                begin
-                  if Op >= atBNE then
-                  begin
-                    // BNE
-                    if Kind <> KindFlags then
-                    begin
-                      if Left = Right then
-                      begin
-                        Op := Code[I];
-                        Continue;
-                      end;
-                    end
-                    else if Flags and 4 <> 0 then
-                    begin
-                      Op := Code[I];
-                      Continue;
-                    end;
-                    var Step := Integer(Op shr 24) - 1;
-                    I := I + Step;
-                    K := K - Step;
-                    if (I and -1024 <> 0) or (K + I >= Limit) then
-                      Break;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  // BL
-                  X[30] := Base + (I shl 2);
-                  var Step := Integer(Op shr 24) - 1;
-                  I := I + Step;
-                  K := K - Step;
-                  if (I and -1024 <> 0) or (K + I >= Limit) then
-                    Break;
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atBR then
-                begin
-                  // BR
-                  // BR, RET
-                  var T := X[(Op shr 6) and 63];
-                  if (T and -4093 <> Base) or (K + I >= Limit) then
-                  begin
-                    Target := T;
-                    Break;
-                  end;
-                  var J := (T and 4095) shr 2;
-                  K := K + I - J;
-                  I := J;
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atADDWI then
-                begin
-                  // ADDWI
-                  X[Op and 63] := (X[(Op shr 6) and 63] + Integer(Op shr 24)) and Low32;
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atLDRBR then
-                begin
-                  // LDRBR
-                  var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
-                  X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
-                      ((A and 7) shl 3)) and 255;
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atBLE then
-                begin
-                  // BLE
-                  if Kind >= KindWide then
-                  begin
-                    if Left > Right then
-                    begin
-                      Op := Code[I];
-                      Continue;
-                    end;
-                  end
-                  else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
-                  begin
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  var Step := Integer(Op shr 24) - 1;
-                  I := I + Step;
-                  K := K - Step;
-                  if (I and -1024 <> 0) or (K + I >= Limit) then
-                    Break;
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atSTRH then
-                begin
-                  // STRH
-                  var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                  if A and 1 = 0 then
-                  begin
-                    var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-                    var Shift := (A and 6) shl 3;
-                    Ram[At] := (Ram[At] and not (Int64($FFFF) shl Shift)) or
-                        ((X[Op and 63] and $FFFF) shl Shift);
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  FSpace.Store16(A, X[Op and 63]);
-                  Op := Code[I];
-                  Continue;
-                end;
-                // ADDSXTW
-                X[Op and 63] := X[(Op shr 6) and 63] +
-                    (Int64(Integer(X[(Op shr 12) and 63])) shl Integer(Op shr 24));
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atADDXI then
-              begin
-                // ADDXI
-                X[Op and 63] := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atSET then
-              begin
-                // SET
-                X[Op and 63] := Integer(Op shr 24);
-                Op := Code[I];
-                Continue;
-              end;
-              if Op < atANDWI then
-              begin
-                if Op >= atSUBX then
-                begin
-                  // SUBX
-                  X[Op and 63] := X[(Op shr 6) and 63] - X[(Op shr 12) and 63];
-                  Op := Code[I];
-                  Continue;
-                end;
-                // ADRX
-                // ADR, ADRP: from the start of the page, which may be mapped at several addresses
-                X[Op and 63] := Base + Integer(Op shr 24);
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atLDRXR then
-              begin
-                if Op >= atSXTW then
-                begin
-                  if Op >= atORRW then
-                  begin
-                    if Op >= atANDSWI then
-                    begin
-                      if Op >= atSLOWB then
-                      begin
-                        // SLOWB
-                        // It sets PC
-                        if Kind <> KindFlags then
-                        begin
-                          MakeFlags(Kind, Left, Right);
-                          Kind := KindFlags;
-                        end;
-                        PC := Base + (I shl 2) - 4;
-                        FDone := K + I;
-                        Branch(Op and Low32);
-                        Target := PC;
-                        Leave := True;
-                        Break;
-                      end;
-                      // ANDSWI
-                      Left := Int64(Integer(X[(Op shr 6) and 63] and Integer(Op shr 24)));
-                      Right := 0;
-                      Kind := KindLogic;
-                      X[Op and 63] := Left and Low32;
-                      Op := Code[I];
-                      Continue;
-                    end;
-                    // ORRW
-                    X[Op and 63] := (X[(Op shr 6) and 63] or X[(Op shr 12) and 63]) and Low32;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  // SXTW
-                  X[Op and 63] := Int64(Integer(X[(Op shr 6) and 63]));
-                  Op := Code[I];
-                  Continue;
-                end;
-                // LDRXR
-                var A := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+                // LDRX
+                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
                 if A and 7 = 0 then
                 begin
                   X[Op and 63] := Ram[(A + Reads[(A shr 12) and Slots]) shr 3];
@@ -1052,32 +869,141 @@ begin
                 Op := Code[I];
                 Continue;
               end;
-              // ANDWI
-              X[Op and 63] := X[(Op shr 6) and 63] and Integer(Op shr 24) and Low32;
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atCMPWI then
-            begin
-              if Op < atSTPX then
+              if Op >= atBNE then
               begin
-                if Op >= atCMPX then
+                if Op < atSLOW then
                 begin
-                  // CMPX
-                  Left := X[(Op shr 6) and 63];
-                  Right := X[(Op shr 12) and 63];
-                  Kind := KindWide;
+                  if Op >= atSUBX then
+                  begin
+                    if Op >= atANDXI then
+                    begin
+                      // ANDXI
+                      X[Op and 63] := X[(Op shr 6) and 63] and Integer(Op shr 24);
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    if Op >= atCMPW then
+                    begin
+                      // CMPW
+                      Left := Int64(Integer(X[(Op shr 6) and 63]));
+                      Right := Int64(Integer(X[(Op shr 12) and 63]));
+                      Kind := KindNarrow;
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    // SUBX
+                    X[Op and 63] := X[(Op shr 6) and 63] - X[(Op shr 12) and 63];
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  // BNE
+                  if Kind <> KindFlags then
+                  begin
+                    if Left = Right then
+                    begin
+                      Op := Code[I];
+                      Continue;
+                    end;
+                  end
+                  else if Flags and 4 <> 0 then
+                  begin
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  var Step := Integer(Op shr 24) - 1;
+                  I := I + Step;
+                  K := K - Step;
+                  if (I and -1024 <> 0) or (K + I >= Limit) then
+                    Break;
                   Op := Code[I];
                   Continue;
                 end;
-                // CMPWI
-                Left := Int64(Integer(X[(Op shr 6) and 63]));
-                Right := Integer(Op shr 24);
-                Kind := KindNarrow;
+                if Op < atORRX then
+                begin
+                  // SLOW
+                  PC := Base + (I shl 2) - 4;
+                  Slow(Op and Low32);
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atMOVW then
+                begin
+                  // MOVW
+                  X[Op and 63] := X[(Op shr 12) and 63] and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atSLOWF then
+                begin
+                  // SLOWF
+                  // It reads or sets the flags
+                  if Kind <> KindFlags then
+                  begin
+                    MakeFlags(Kind, Left, Right);
+                    Kind := KindFlags;
+                  end;
+                  PC := Base + (I shl 2) - 4;
+                  Slow(Op and Low32);
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atCSINCW then
+                begin
+                  // CSINCW
+                  if Holds(Integer(Op shr 24), Kind, Left, Right) then
+                    X[Op and 63] := X[(Op shr 6) and 63] and Low32
+                  else
+                    X[Op and 63] := (X[(Op shr 12) and 63] + 1) and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atEORWI then
+                begin
+                  if Op >= atCSNEGX then
+                  begin
+                    if Op >= atBGE then
+                    begin
+                      // BGE
+                      if Kind >= KindWide then
+                      begin
+                        if Left < Right then
+                        begin
+                          Op := Code[I];
+                          Continue;
+                        end;
+                      end
+                      else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
+                      begin
+                        Op := Code[I];
+                        Continue;
+                      end;
+                      var Step := Integer(Op shr 24) - 1;
+                      I := I + Step;
+                      K := K - Step;
+                      if (I and -1024 <> 0) or (K + I >= Limit) then
+                        Break;
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    // CSNEGX
+                    if Holds(Integer(Op shr 24), Kind, Left, Right) then
+                      X[Op and 63] := X[(Op shr 6) and 63]
+                    else
+                      X[Op and 63] := -X[(Op shr 12) and 63];
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  // EORWI
+                  X[Op and 63] := (X[(Op shr 6) and 63] xor Integer(Op shr 24)) and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                // ORRX
+                X[Op and 63] := X[(Op shr 6) and 63] or X[(Op shr 12) and 63];
                 Op := Code[I];
                 Continue;
               end;
-              if Op < atLDRW then
+              if Op >= atSTPX then
               begin
                 // STPX
                 var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
@@ -1094,553 +1020,6 @@ begin
                 Op := Code[I];
                 Continue;
               end;
-              if Op < atTBZ then
-              begin
-                // LDRW
-                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                if A and 3 = 0 then
-                begin
-                  X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
-                      ((A and 4) shl 3)) and Low32;
-                  Op := Code[I];
-                  Continue;
-                end;
-                X[Op and 63] := FSpace.Load32(A);
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atSUBSXI then
-              begin
-                if Op >= atSBFXX then
-                begin
-                  if Op >= atBLR then
-                  begin
-                    if Op >= atADDWL then
-                    begin
-                      if Op >= atSUBSX then
-                      begin
-                        // SUBSX
-                        Left := X[(Op shr 6) and 63];
-                        Right := X[(Op shr 12) and 63];
-                        Kind := KindWide;
-                        X[Op and 63] := Left - Right;
-                        Op := Code[I];
-                        Continue;
-                      end;
-                      // ADDWL
-                      X[Op and 63] := (X[(Op shr 6) and 63] +
-                          (X[(Op shr 12) and 63] shl Integer(Op shr 24))) and Low32;
-                      Op := Code[I];
-                      Continue;
-                    end;
-                    // BLR
-                    Target := X[(Op shr 6) and 63];
-                    X[30] := Base + (I shl 2);
-                    Break;
-                  end;
-                  // SBFXX
-                  // SBFM: to the top, (Op shr 12) and 63 bits up, then down
-                  X[Op and 63] := (X[(Op shr 6) and 63] shl
-                      ((Op shr 12) and 63)).ShiftRightArithmetic(Integer(Op shr 24));
-                  Op := Code[I];
-                  Continue;
-                end;
-                // SUBSXI
-                Left := X[(Op shr 6) and 63];
-                Right := Integer(Op shr 24);
-                Kind := KindWide;
-                X[Op and 63] := Left - Right;
-                Op := Code[I];
-                Continue;
-              end;
-              // TBZ
-              if (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and 1 = 0 then
-              begin
-                var Step := Integer(Op shr 24) - 1;
-                I := I + Step;
-                K := K - Step;
-                if (I and -1024 <> 0) or (K + I >= Limit) then
-                  Break;
-                Op := Code[I];
-                Continue;
-              end;
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atMRSREG then
-            begin
-              if Op >= atSTRX then
-              begin
-                // STRX
-                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                if A and 7 = 0 then
-                begin
-                  var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-                  Ram[At] := X[Op and 63];
-                  Op := Code[I];
-                  Continue;
-                end;
-                FSpace.Store64(A, X[Op and 63]);
-                Op := Code[I];
-                Continue;
-              end;
-              if Op < atUBFX then
-              begin
-                if Op >= atSETW then
-                begin
-                  if Op >= atBLS then
-                  begin
-                    // BLS
-                    if Kind >= KindWide then
-                    begin
-                      if UInt64(Left) > UInt64(Right) then
-                      begin
-                        Op := Code[I];
-                        Continue;
-                      end;
-                    end
-                    else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
-                    begin
-                      Op := Code[I];
-                      Continue;
-                    end;
-                    var Step := Integer(Op shr 24) - 1;
-                    I := I + Step;
-                    K := K - Step;
-                    if (I and -1024 <> 0) or (K + I >= Limit) then
-                      Break;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  if Op >= atLDRH then
-                  begin
-                    // LDRH
-                    var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                    if A and 1 = 0 then
-                    begin
-                      X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
-                          ((A and 6) shl 3)) and $FFFF;
-                      Op := Code[I];
-                      Continue;
-                    end;
-                    X[Op and 63] := FSpace.Load16(A);
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  // SETW
-                  X[Op and 63] := Integer(Op shr 24) and Low32;
-                  Op := Code[I];
-                  Continue;
-                end;
-                // MRSREG
-                X[Op and 63] := Sys[Integer(Op shr 24)];
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atLDRWR then
-              begin
-                if Op >= atLSLXI then
-                begin
-                  // LSLXI
-                  X[Op and 63] := X[(Op shr 6) and 63] shl Integer(Op shr 24);
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atLSRVX then
-                begin
-                  // LSRVX
-                  X[Op and 63] := X[(Op shr 6) and 63] shr (X[(Op shr 12) and 63] and 63);
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atMOVKW then
-                begin
-                  if Op >= atEORWI then
-                  begin
-                    // EORWI
-                    X[Op and 63] := (X[(Op shr 6) and 63] xor Integer(Op shr 24)) and Low32;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  // MOVKW
-                  X[Op and 63] := (X[Op and 63] and Low32 and
-                      not (Int64($FFFF) shl ((Op shr 6) and 63))) or
-                      (Int64(Integer(Op shr 24)) shl ((Op shr 6) and 63));
-                  Op := Code[I];
-                  Continue;
-                end;
-                // LDRWR
-                var A := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
-                if A and 3 = 0 then
-                begin
-                  X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
-                      ((A and 4) shl 3)) and Low32;
-                  Op := Code[I];
-                  Continue;
-                end;
-                X[Op and 63] := FSpace.Load32(A);
-                Op := Code[I];
-                Continue;
-              end;
-              // UBFX
-              // LSR, UBFX, UXTB, UXTH: (Op shr 12) and 63 is the shift, the immediate the width
-              X[Op and 63] := (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and
-                  ((Int64(1) shl Integer(Op shr 24)) - 1);
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atLDPX then
-            begin
-              // LDPX
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              if (A and 7 = 0) and (A and 4095 <> 4088) then
-              begin
-                var At := (A + Reads[(A shr 12) and Slots]) shr 3;
-                X[Op and 63] := Ram[At];
-                X[(Op shr 12) and 63] := Ram[At + 1];
-                Op := Code[I];
-                Continue;
-              end;
-              PC := Base + (I shl 2) - 4;
-              Slow(InstructionAt(PC));
-              Op := Code[I];
-              Continue;
-            end;
-            if Op < atCBNZX then
-            begin
-              // CBZX
-              if X[(Op shr 6) and 63] = 0 then
-              begin
-                var Step := Integer(Op shr 24) - 1;
-                I := I + Step;
-                K := K - Step;
-                if (I and -1024 <> 0) or (K + I >= Limit) then
-                  Break;
-                Op := Code[I];
-                Continue;
-              end;
-              Op := Code[I];
-              Continue;
-            end;
-            if Op < atCSINCX then
-            begin
-              if Op >= atLDRSBXR then
-              begin
-                if Op >= atCCMPXI then
-                begin
-                  // CCMPXI
-                  if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
-                  begin
-                    Left := X[(Op shr 6) and 63];
-                    Right := (Op shr 12) and 63;
-                    Kind := KindWide;
-                  end
-                  else
-                  begin
-                    Flags := Integer(Op shr 24) shr 4;
-                    Kind := KindFlags;
-                  end;
-                  Op := Code[I];
-                  Continue;
-                end;
-                // LDRSBXR
-                var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
-                X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shl
-                    (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56);
-                Op := Code[I];
-                Continue;
-              end;
-              // CBNZX
-              if X[(Op shr 6) and 63] <> 0 then
-              begin
-                var Step := Integer(Op shr 24) - 1;
-                I := I + Step;
-                K := K - Step;
-                if (I and -1024 <> 0) or (K + I >= Limit) then
-                  Break;
-                Op := Code[I];
-                Continue;
-              end;
-              Op := Code[I];
-              Continue;
-            end;
-            if Op < atCSNEGX then
-            begin
-              if Op >= atCSELW then
-              begin
-                // CSELW
-                if Holds(Integer(Op shr 24), Kind, Left, Right) then
-                  X[Op and 63] := X[(Op shr 6) and 63] and Low32
-                else
-                  X[Op and 63] := X[(Op shr 12) and 63] and Low32;
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atLSLVX then
-              begin
-                // LSLVX
-                X[Op and 63] := X[(Op shr 6) and 63] shl (X[(Op shr 12) and 63] and 63);
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atDAIFSET then
-              begin
-                // DAIFSET
-                Sys[SysDaif] := Sys[SysDaif] or Integer(Op shr 24);
-                Op := Code[I];
-                Continue;
-              end;
-              // CSINCX
-              if Holds(Integer(Op shr 24), Kind, Left, Right) then
-                X[Op and 63] := X[(Op shr 6) and 63]
-              else
-                X[Op and 63] := X[(Op shr 12) and 63] + 1;
-              Op := Code[I];
-              Continue;
-            end;
-            if Op < atLDRBPOST then
-            begin
-              // CSNEGX
-              if Holds(Integer(Op shr 24), Kind, Left, Right) then
-                X[Op and 63] := X[(Op shr 6) and 63]
-              else
-                X[Op and 63] := -X[(Op shr 12) and 63];
-              Op := Code[I];
-              Continue;
-            end;
-            if Op < atDAIFCLR then
-            begin
-              // LDRBPOST
-              var A := X[(Op shr 6) and 63];
-              X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
-                  ((A and 7) shl 3)) and 255;
-              X[(Op shr 6) and 63] := A + Integer(Op shr 24);
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atLDRQ then
-            begin
-              // LDRQ
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              if (A and 7 = 0) and (A and 4095 <> 4088) then
-              begin
-                var At := (A + Reads[(A shr 12) and Slots]) shr 3;
-                VLow[Op and 63] := Ram[At];
-                VHigh[Op and 63] := Ram[At + 1];
-                Op := Code[I];
-                Continue;
-              end;
-              PC := Base + (I shl 2) - 4;
-              Slow(InstructionAt(PC));
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atLDRSW then
-            begin
-              // LDRSW
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              if A and 3 = 0 then
-              begin
-                X[Op and 63] := Int64(
-                  Integer(Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr ((A and 4) shl 3))
-                );
-                Op := Code[I];
-                Continue;
-              end;
-              X[Op and 63] := Int64(Integer(FSpace.Load32(A)));
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atSVC then
-            begin
-              if Op >= atSUBSW then
-              begin
-                // SUBSW
-                Left := Int64(Integer(X[(Op shr 6) and 63]));
-                Right := Int64(Integer(X[(Op shr 12) and 63]));
-                Kind := KindNarrow;
-                X[Op and 63] := (Left - Right) and Low32;
-                Op := Code[I];
-                Continue;
-              end;
-              // SVC
-              IsCall := True;
-              Leave := True;
-              Break;
-            end;
-            // DAIFCLR
-            Sys[SysDaif] := Sys[SysDaif] and not Integer(Op shr 24);
-            if FInterruptLine then
-            begin
-              Leave := True;
-              Break;
-            end;
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atSTRB then
-          begin
-            if Op >= atBHS then
-            begin
-              if Op >= atMOVX then
-              begin
-                // MOVX
-                X[Op and 63] := X[(Op shr 12) and 63];
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atMOVW then
-              begin
-                if Op >= atCMPXI then
-                begin
-                  // CMPXI
-                  Left := X[(Op shr 6) and 63];
-                  Right := Integer(Op shr 24);
-                  Kind := KindWide;
-                  Op := Code[I];
-                  Continue;
-                end;
-                // MOVW
-                X[Op and 63] := X[(Op shr 12) and 63] and Low32;
-                Op := Code[I];
-                Continue;
-              end;
-              if Op < atSLOWF then
-              begin
-                // BHS
-                if Kind >= KindWide then
-                begin
-                  if UInt64(Left) < UInt64(Right) then
-                  begin
-                    Op := Code[I];
-                    Continue;
-                  end;
-                end
-                else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
-                begin
-                  Op := Code[I];
-                  Continue;
-                end;
-                var Step := Integer(Op shr 24) - 1;
-                I := I + Step;
-                K := K - Step;
-                if (I and -1024 <> 0) or (K + I >= Limit) then
-                  Break;
-                Op := Code[I];
-                Continue;
-              end;
-              if Op < atORRX then
-              begin
-                // SLOWF
-                // It reads or sets the flags
-                if Kind <> KindFlags then
-                begin
-                  MakeFlags(Kind, Left, Right);
-                  Kind := KindFlags;
-                end;
-                PC := Base + (I shl 2) - 4;
-                Slow(Op and Low32);
-                Op := Code[I];
-                Continue;
-              end;
-              if Op < atEORX then
-              begin
-                if Op >= atSUBSWI then
-                begin
-                  if Op >= atCCMPWI then
-                  begin
-                    if Op >= atEORXI then
-                    begin
-                      // EORXI
-                      X[Op and 63] := X[(Op shr 6) and 63] xor Integer(Op shr 24);
-                      Op := Code[I];
-                      Continue;
-                    end;
-                    // CCMPWI
-                    if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
-                    begin
-                      Left := Int64(Integer(X[(Op shr 6) and 63]));
-                      Right := (Op shr 12) and 63;
-                      Kind := KindNarrow;
-                    end
-                    else
-                    begin
-                      Flags := Integer(Op shr 24) shr 4;
-                      Kind := KindFlags;
-                    end;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  // SUBSWI
-                  Left := Int64(Integer(X[(Op shr 6) and 63]));
-                  Right := Integer(Op shr 24);
-                  Kind := KindNarrow;
-                  X[Op and 63] := (Left - Right) and Low32;
-                  Op := Code[I];
-                  Continue;
-                end;
-                // ORRX
-                X[Op and 63] := X[(Op shr 6) and 63] or X[(Op shr 12) and 63];
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atSUBXL then
-              begin
-                if Op >= atCCMPX then
-                begin
-                  // CCMPX
-                  // The lower half of the immediate: the condition; the upper: what the flags are if it does not hold
-                  if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
-                  begin
-                    Left := X[(Op shr 6) and 63];
-                    Right := X[(Op shr 12) and 63];
-                    Kind := KindWide;
-                  end
-                  else
-                  begin
-                    Flags := Integer(Op shr 24) shr 4;
-                    Kind := KindFlags;
-                  end;
-                  Op := Code[I];
-                  Continue;
-                end;
-                // SUBXL
-                X[Op and 63] := X[(Op shr 6) and 63] -
-                    (X[(Op shr 12) and 63] shl Integer(Op shr 24));
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atLSLWI then
-              begin
-                if Op >= atLDPW then
-                begin
-                  // LDPW
-                  var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                  if A and 7 = 0 then
-                  begin
-                    var Both := Ram[(A + Reads[(A shr 12) and Slots]) shr 3];
-                    X[Op and 63] := Both and Low32;
-                    X[(Op shr 12) and 63] := Both shr 32;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  PC := Base + (I shl 2) - 4;
-                  Slow(InstructionAt(PC));
-                  Op := Code[I];
-                  Continue;
-                end;
-                // LSLWI
-                X[Op and 63] := (X[(Op shr 6) and 63] shl Integer(Op shr 24)) and Low32;
-                Op := Code[I];
-                Continue;
-              end;
-              // EORX
-              X[Op and 63] := X[(Op shr 6) and 63] xor X[(Op shr 12) and 63];
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atLDRSBWPOST then
-            begin
               if Op >= atBEQ then
               begin
                 // BEQ
@@ -1665,135 +1044,8 @@ begin
                 Op := Code[I];
                 Continue;
               end;
-              if Op >= atCBZW then
-              begin
-                if Op >= atANDXI then
-                begin
-                  // ANDXI
-                  X[Op and 63] := X[(Op shr 6) and 63] and Integer(Op shr 24);
-                  Op := Code[I];
-                  Continue;
-                end;
-                // CBZW
-                if X[(Op shr 6) and 63] and Low32 = 0 then
-                begin
-                  var Step := Integer(Op shr 24) - 1;
-                  I := I + Step;
-                  K := K - Step;
-                  if (I and -1024 <> 0) or (K + I >= Limit) then
-                    Break;
-                  Op := Code[I];
-                  Continue;
-                end;
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atCMPW then
-              begin
-                // CMPW
-                Left := Int64(Integer(X[(Op shr 6) and 63]));
-                Right := Int64(Integer(X[(Op shr 12) and 63]));
-                Kind := KindNarrow;
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atSUBW then
-              begin
-                // SUBW
-                X[Op and 63] := (X[(Op shr 6) and 63] - X[(Op shr 12) and 63]) and Low32;
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atBLT then
-              begin
-                // BLT
-                if Kind >= KindWide then
-                begin
-                  if Left >= Right then
-                  begin
-                    Op := Code[I];
-                    Continue;
-                  end;
-                end
-                else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
-                begin
-                  Op := Code[I];
-                  Continue;
-                end;
-                var Step := Integer(Op shr 24) - 1;
-                I := I + Step;
-                K := K - Step;
-                if (I and -1024 <> 0) or (K + I >= Limit) then
-                  Break;
-                Op := Code[I];
-                Continue;
-              end;
-              // LDRSBWPOST
-              var A := X[(Op shr 6) and 63];
-              X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shl
-                  (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56) and Low32;
-              X[(Op shr 6) and 63] := A + Integer(Op shr 24);
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atSTPXPRE then
-            begin
-              if Op >= atCSINCW then
-              begin
-                if Op >= atCBNZW then
-                begin
-                  // CBNZW
-                  if X[(Op shr 6) and 63] and Low32 <> 0 then
-                  begin
-                    var Step := Integer(Op shr 24) - 1;
-                    I := I + Step;
-                    K := K - Step;
-                    if (I and -1024 <> 0) or (K + I >= Limit) then
-                      Break;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  Op := Code[I];
-                  Continue;
-                end;
-                if Op >= atSTRBR then
-                begin
-                  // STRBR
-                  var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
-                  var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-                  var Shift := (A and 7) shl 3;
-                  Ram[At] := (Ram[At] and not (Int64(255) shl Shift)) or
-                      ((X[Op and 63] and 255) shl Shift);
-                  Op := Code[I];
-                  Continue;
-                end;
-                // CSINCW
-                if Holds(Integer(Op shr 24), Kind, Left, Right) then
-                  X[Op and 63] := X[(Op shr 6) and 63] and Low32
-                else
-                  X[Op and 63] := (X[(Op shr 12) and 63] + 1) and Low32;
-                Op := Code[I];
-                Continue;
-              end;
-              // STPXPRE
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              if (A and 7 = 0) and (A and 4095 <> 4088) then
-              begin
-                var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-                Ram[At] := X[Op and 63];
-                Ram[At + 1] := X[(Op shr 12) and 63];
-                X[(Op shr 6) and 63] := A;
-                Op := Code[I];
-                Continue;
-              end;
-              PC := Base + (I shl 2) - 4;
-              Slow(InstructionAt(PC));
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atB then
-            begin
-              // B
+              // BL
+              X[30] := Base + (I shl 2);
               var Step := Integer(Op shr 24) - 1;
               I := I + Step;
               K := K - Step;
@@ -1802,91 +1054,105 @@ begin
               Op := Code[I];
               Continue;
             end;
-            if Op < atSETHIGH then
+            if Op >= atSTPXPRE then
             begin
-              // STRB
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-              var Shift := (A and 7) shl 3;
-              Ram[At] := (Ram[At] and not (Int64(255) shl Shift)) or
-                  ((X[Op and 63] and 255) shl Shift);
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atLSLVW then
-            begin
-              if Op >= atANDW then
+              if Op >= atLDPX then
               begin
-                // ANDW
-                X[Op and 63] := X[(Op shr 6) and 63] and X[(Op shr 12) and 63] and Low32;
-                Op := Code[I];
-                Continue;
-              end;
-              // LSLVW
-              X[Op and 63] := (X[(Op shr 6) and 63] shl (X[(Op shr 12) and 63] and 31)) and Low32;
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atLDPXPRE then
-            begin
-              // LDPXPRE
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              if (A and 7 = 0) and (A and 4095 <> 4088) then
-              begin
-                var At := (A + Reads[(A shr 12) and Slots]) shr 3;
-                X[Op and 63] := Ram[At];
-                X[(Op shr 12) and 63] := Ram[At + 1];
-                X[(Op shr 6) and 63] := A;
-                Op := Code[I];
-                Continue;
-              end;
-              PC := Base + (I shl 2) - 4;
-              Slow(InstructionAt(PC));
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atSTPW then
-            begin
-              // STPW
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              if A and 7 = 0 then
-              begin
-                var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-                Ram[At] := (X[Op and 63] and Low32) or (X[(Op shr 12) and 63] shl 32);
-                Op := Code[I];
-                Continue;
-              end;
-              PC := Base + (I shl 2) - 4;
-              Slow(InstructionAt(PC));
-              Op := Code[I];
-              Continue;
-            end;
-            // SETHIGH
-            // MOVZ, MOVN of a part above the 32 bits of an immediate; (Op shr 12) and 63 is the shift, (Op shr 6) and 63 is 0 or XORs
-            X[Op and 63] := (Int64(Integer(Op shr 24)) shl ((Op shr 12) and 63)) xor
-                X[(Op shr 6) and 63];
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atADDX then
-          begin
-            if Op < atSLOW then
-            begin
-              if Op >= atBHI then
-              begin
-                if Op >= atTBNZ then
+                if Op >= atANDWI then
                 begin
-                  // TBNZ
-                  if (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and 1 <> 0 then
+                  if Op >= atADDWI then
                   begin
-                    var Step := Integer(Op shr 24) - 1;
-                    I := I + Step;
-                    K := K - Step;
-                    if (I and -1024 <> 0) or (K + I >= Limit) then
-                      Break;
+                    if Op >= atCBNZX then
+                    begin
+                      if Op >= atCSELW then
+                      begin
+                        if Op >= atEXTRW then
+                        begin
+                          if Op >= atADDUXTW then
+                          begin
+                            // ADDUXTW
+                            X[Op and 63] := X[(Op shr 6) and 63] +
+                                ((X[(Op shr 12) and 63] and Low32) shl Integer(Op shr 24));
+                            Op := Code[I];
+                            Continue;
+                          end;
+                          // EXTRW
+                          X[Op and 63] := ((X[(Op shr 12) and 63] and Low32) shr
+                              Integer(Op shr 24) or
+                              (X[(Op shr 6) and 63] shl (32 - Integer(Op shr 24)))) and Low32;
+                          Op := Code[I];
+                          Continue;
+                        end;
+                        // CSELW
+                        if Holds(Integer(Op shr 24), Kind, Left, Right) then
+                          X[Op and 63] := X[(Op shr 6) and 63] and Low32
+                        else
+                          X[Op and 63] := X[(Op shr 12) and 63] and Low32;
+                        Op := Code[I];
+                        Continue;
+                      end;
+                      // CBNZX
+                      if X[(Op shr 6) and 63] <> 0 then
+                      begin
+                        var Step := Integer(Op shr 24) - 1;
+                        I := I + Step;
+                        K := K - Step;
+                        if (I and -1024 <> 0) or (K + I >= Limit) then
+                          Break;
+                        Op := Code[I];
+                        Continue;
+                      end;
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    // ADDWI
+                    X[Op and 63] := (X[(Op shr 6) and 63] + Integer(Op shr 24)) and Low32;
                     Op := Code[I];
                     Continue;
                   end;
+                  // ANDWI
+                  X[Op and 63] := X[(Op shr 6) and 63] and Integer(Op shr 24) and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                // LDPX
+                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                if (A and 7 = 0) and (A and 4095 <> 4088) then
+                begin
+                  var At := (A + Reads[(A shr 12) and Slots]) shr 3;
+                  X[Op and 63] := Ram[At];
+                  X[(Op shr 12) and 63] := Ram[At + 1];
+                  Op := Code[I];
+                  Continue;
+                end;
+                PC := Base + (I shl 2) - 4;
+                Slow(InstructionAt(PC));
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atBHI then
+              begin
+                if Op >= atLDRWR then
+                begin
+                  if Op >= atLDRB then
+                  begin
+                    // LDRB
+                    var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                    X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
+                        ((A and 7) shl 3)) and 255;
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  // LDRWR
+                  var A := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+                  if A and 3 = 0 then
+                  begin
+                    X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
+                        ((A and 4) shl 3)) and Low32;
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  X[Op and 63] := FSpace.Load32(A);
                   Op := Code[I];
                   Continue;
                 end;
@@ -1912,25 +1178,149 @@ begin
                 Op := Code[I];
                 Continue;
               end;
-              // ADDX
-              X[Op and 63] := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
-              Op := Code[I];
-              Continue;
-            end;
-            if Op < atCSELX then
-            begin
-              // SLOW
+              if Op >= atBHS then
+              begin
+                // BHS
+                if Kind >= KindWide then
+                begin
+                  if UInt64(Left) < UInt64(Right) then
+                  begin
+                    Op := Code[I];
+                    Continue;
+                  end;
+                end
+                else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
+                begin
+                  Op := Code[I];
+                  Continue;
+                end;
+                var Step := Integer(Op shr 24) - 1;
+                I := I + Step;
+                K := K - Step;
+                if (I and -1024 <> 0) or (K + I >= Limit) then
+                  Break;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atLDRHR then
+              begin
+                // LDRHR
+                var A := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+                if A and 1 = 0 then
+                begin
+                  X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
+                      ((A and 6) shl 3)) and $FFFF;
+                  Op := Code[I];
+                  Continue;
+                end;
+                X[Op and 63] := FSpace.Load16(A);
+                Op := Code[I];
+                Continue;
+              end;
+              // STPXPRE
+              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+              if (A and 7 = 0) and (A and 4095 <> 4088) then
+              begin
+                var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                Ram[At] := X[Op and 63];
+                Ram[At + 1] := X[(Op shr 12) and 63];
+                X[(Op shr 6) and 63] := A;
+                Op := Code[I];
+                Continue;
+              end;
               PC := Base + (I shl 2) - 4;
-              Slow(Op and Low32);
+              Slow(InstructionAt(PC));
               Op := Code[I];
               Continue;
             end;
-            if Op >= atBLO then
+            if Op < atCMPX then
             begin
-              if Op >= atLDRSBWR then
+              if Op >= atSTRW then
+              begin
+                if Op >= atB then
+                begin
+                  // B
+                  var Step := Integer(Op shr 24) - 1;
+                  I := I + Step;
+                  K := K - Step;
+                  if (I and -1024 <> 0) or (K + I >= Limit) then
+                    Break;
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atTBZ then
+                begin
+                  // TBZ
+                  if (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and 1 = 0 then
+                  begin
+                    var Step := Integer(Op shr 24) - 1;
+                    I := I + Step;
+                    K := K - Step;
+                    if (I and -1024 <> 0) or (K + I >= Limit) then
+                      Break;
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  Op := Code[I];
+                  Continue;
+                end;
+                // STRW
+                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                if A and 3 = 0 then
+                begin
+                  var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                  var Shift := (A and 4) shl 3;
+                  Ram[At] := (Ram[At] and not (Int64(Low32) shl Shift)) or
+                      ((X[Op and 63] and Low32) shl Shift);
+                  Op := Code[I];
+                  Continue;
+                end;
+                FSpace.Store32(A, X[Op and 63]);
+                Op := Code[I];
+                Continue;
+              end;
+              // SET
+              X[Op and 63] := Integer(Op shr 24);
+              Op := Code[I];
+              Continue;
+            end;
+            if Op < atLDRW then
+            begin
+              // CMPX
+              Left := X[(Op shr 6) and 63];
+              Right := X[(Op shr 12) and 63];
+              Kind := KindWide;
+              Op := Code[I];
+              Continue;
+            end;
+            if Op < atBLT then
+            begin
+              // LDRW
+              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+              if A and 3 = 0 then
+              begin
+                X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
+                    ((A and 4) shl 3)) and Low32;
+                Op := Code[I];
+                Continue;
+              end;
+              X[Op and 63] := FSpace.Load32(A);
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atLSLXI then
+            begin
+              if Op >= atUMADDL then
               begin
                 if Op >= atANDSXI then
                 begin
+                  if Op >= atEORW then
+                  begin
+                    // EORW
+                    X[Op and 63] := (X[(Op shr 6) and 63] xor X[(Op shr 12) and 63]) and Low32;
+                    Op := Code[I];
+                    Continue;
+                  end;
                   // ANDSXI
                   Left := X[(Op shr 6) and 63] and Integer(Op shr 24);
                   Right := 0;
@@ -1939,25 +1329,23 @@ begin
                   Op := Code[I];
                   Continue;
                 end;
-                if Op >= atUBFIZ then
-                begin
-                  // UBFIZ
-                  X[Op and 63] := (X[(Op shr 6) and 63] and
-                      ((Int64(1) shl Integer(Op shr 24)) - 1)) shl ((Op shr 12) and 63);
-                  Op := Code[I];
-                  Continue;
-                end;
-                // LDRSBWR
-                var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
-                X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shl
-                    (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56) and Low32;
+                // UMADDL
+                X[Op and 63] := X[Integer(Op shr 24)] +
+                    (X[(Op shr 6) and 63] and Low32) * (X[(Op shr 12) and 63] and Low32);
                 Op := Code[I];
                 Continue;
               end;
-              // BLO
+              // LSLXI
+              X[Op and 63] := X[(Op shr 6) and 63] shl Integer(Op shr 24);
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atBGT then
+            begin
+              // BGT
               if Kind >= KindWide then
               begin
-                if UInt64(Left) >= UInt64(Right) then
+                if Left <= Right then
                 begin
                   Op := Code[I];
                   Continue;
@@ -1976,64 +1364,699 @@ begin
               Op := Code[I];
               Continue;
             end;
-            if Op < atANDX then
+            if Op >= atANDW then
             begin
-              // CSELX
-              if Holds(Integer(Op shr 24), Kind, Left, Right) then
-                X[Op and 63] := X[(Op shr 6) and 63]
-              else
-                X[Op and 63] := X[(Op shr 12) and 63];
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atSTRXR then
-            begin
-              // STRXR
-              var A := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
-              if A and 7 = 0 then
+              if Op >= atCCMPXI then
               begin
-                var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-                Ram[At] := X[Op and 63];
+                if Op >= atORRXI then
+                begin
+                  // ORRXI
+                  X[Op and 63] := X[(Op shr 6) and 63] or Integer(Op shr 24);
+                  Op := Code[I];
+                  Continue;
+                end;
+                // CCMPXI
+                if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
+                begin
+                  Left := X[(Op shr 6) and 63];
+                  Right := (Op shr 12) and 63;
+                  Kind := KindWide;
+                end
+                else
+                begin
+                  Flags := Integer(Op shr 24) shr 4;
+                  Kind := KindFlags;
+                end;
                 Op := Code[I];
                 Continue;
               end;
-              FSpace.Store64(A, X[Op and 63]);
-              Op := Code[I];
-              Continue;
-            end;
-            if Op < atSTRQ then
-            begin
-              // ANDX
-              X[Op and 63] := X[(Op shr 6) and 63] and X[(Op shr 12) and 63];
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atCCMPW then
-            begin
-              if Op >= atPAGEEND then
+              if Op >= atSBFXW then
               begin
-                // PAGEEND
-                // Not an instruction: what is behind the last one of the page
-                I := 1024;
-                Break;
+                if Op >= atDAIFSET then
+                begin
+                  // DAIFSET
+                  Sys[SysDaif] := Sys[SysDaif] or Integer(Op shr 24);
+                  Op := Code[I];
+                  Continue;
+                end;
+                // SBFXW
+                X[Op and 63] := (X[(Op shr 6) and 63] shl
+                    ((Op shr 12) and 63)).ShiftRightArithmetic(Integer(Op shr 24)) and Low32;
+                Op := Code[I];
+                Continue;
               end;
-              // CCMPW
-              if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
+              // ANDW
+              X[Op and 63] := X[(Op shr 6) and 63] and X[(Op shr 12) and 63] and Low32;
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atLDPXPRE then
+            begin
+              // LDPXPRE
+              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+              if (A and 7 = 0) and (A and 4095 <> 4088) then
               begin
+                var At := (A + Reads[(A shr 12) and Slots]) shr 3;
+                X[Op and 63] := Ram[At];
+                X[(Op shr 12) and 63] := Ram[At + 1];
+                X[(Op shr 6) and 63] := A;
+                Op := Code[I];
+                Continue;
+              end;
+              PC := Base + (I shl 2) - 4;
+              Slow(InstructionAt(PC));
+              Op := Code[I];
+              Continue;
+            end;
+            // BLT
+            if Kind >= KindWide then
+            begin
+              if Left >= Right then
+              begin
+                Op := Code[I];
+                Continue;
+              end;
+            end
+            else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
+            begin
+              Op := Code[I];
+              Continue;
+            end;
+            var Step := Integer(Op shr 24) - 1;
+            I := I + Step;
+            K := K - Step;
+            if (I and -1024 <> 0) or (K + I >= Limit) then
+              Break;
+            Op := Code[I];
+            Continue;
+          end;
+          if Op >= atMOVX then
+          begin
+            if Op >= atLDRSBXR then
+            begin
+              if Op >= atSTRX then
+              begin
+                if Op < atADDXL then
+                begin
+                  // STRX
+                  var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                  if A and 7 = 0 then
+                  begin
+                    var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                    Ram[At] := X[Op and 63];
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  FSpace.Store64(A, X[Op and 63]);
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op < atEORX then
+                begin
+                  // ADDXL
+                  X[Op and 63] := X[(Op shr 6) and 63] +
+                      (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atLDPXPOST then
+                begin
+                  // LDPXPOST
+                  var A := X[(Op shr 6) and 63];
+                  if (A and 7 = 0) and (A and 4095 <> 4088) then
+                  begin
+                    var At := (A + Reads[(A shr 12) and Slots]) shr 3;
+                    X[Op and 63] := Ram[At];
+                    X[(Op shr 12) and 63] := Ram[At + 1];
+                    X[(Op shr 6) and 63] := A + Integer(Op shr 24);
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  PC := Base + (I shl 2) - 4;
+                  Slow(InstructionAt(PC));
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atSTRB then
+                begin
+                  // STRB
+                  var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                  var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                  var Shift := (A and 7) shl 3;
+                  Ram[At] := (Ram[At] and not (Int64(255) shl Shift)) or
+                      ((X[Op and 63] and 255) shl Shift);
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atSUBW then
+                begin
+                  // SUBW
+                  X[Op and 63] := (X[(Op shr 6) and 63] - X[(Op shr 12) and 63]) and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op < atDAIFCLR then
+                begin
+                  // EORX
+                  X[Op and 63] := X[(Op shr 6) and 63] xor X[(Op shr 12) and 63];
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atUBFIZ then
+                begin
+                  // UBFIZ
+                  X[Op and 63] := (X[(Op shr 6) and 63] and
+                      ((Int64(1) shl Integer(Op shr 24)) - 1)) shl ((Op shr 12) and 63);
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atMOVKW then
+                begin
+                  // MOVKW
+                  X[Op and 63] := (X[Op and 63] and Low32 and
+                      not (Int64($FFFF) shl ((Op shr 6) and 63))) or
+                      (Int64(Integer(Op shr 24)) shl ((Op shr 6) and 63));
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atLSRVW then
+                begin
+                  // LSRVW
+                  X[Op and 63] := (X[(Op shr 6) and 63] and Low32) shr
+                      (X[(Op shr 12) and 63] and 31);
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atSTRBPOST then
+                begin
+                  if Op >= atSVC then
+                  begin
+                    if Op >= atEORXI then
+                    begin
+                      // EORXI
+                      X[Op and 63] := X[(Op shr 6) and 63] xor Integer(Op shr 24);
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    // SVC
+                    FCallNumber := Integer(Op shr 24);
+                    IsCall := True;
+                    Leave := True;
+                    Break;
+                  end;
+                  // STRBPOST
+                  var A := X[(Op shr 6) and 63];
+                  var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                  var Shift := (A and 7) shl 3;
+                  Ram[At] := (Ram[At] and not (Int64(255) shl Shift)) or
+                      ((X[Op and 63] and 255) shl Shift);
+                  X[(Op shr 6) and 63] := A + Integer(Op shr 24);
+                  Op := Code[I];
+                  Continue;
+                end;
+                // DAIFCLR
+                Sys[SysDaif] := Sys[SysDaif] and not Integer(Op shr 24);
+                if FInterruptLine then
+                begin
+                  Leave := True;
+                  Break;
+                end;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atBR then
+              begin
+                // BR
+                // BR, RET
+                var T := X[(Op shr 6) and 63];
+                if (T and -4093 <> Base) or (K + I >= Limit) then
+                begin
+                  Target := T;
+                  Break;
+                end;
+                var J := (T and 4095) shr 2;
+                K := K + I - J;
+                I := J;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atBLO then
+              begin
+                if Op >= atSBFXX then
+                begin
+                  if Op >= atSTPW then
+                  begin
+                    if Op >= atLSRVX then
+                    begin
+                      // LSRVX
+                      X[Op and 63] := X[(Op shr 6) and 63] shr (X[(Op shr 12) and 63] and 63);
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    if Op >= atLDPW then
+                    begin
+                      // LDPW
+                      var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                      if A and 7 = 0 then
+                      begin
+                        var Both := Ram[(A + Reads[(A shr 12) and Slots]) shr 3];
+                        X[Op and 63] := Both and Low32;
+                        X[(Op shr 12) and 63] := Both shr 32;
+                        Op := Code[I];
+                        Continue;
+                      end;
+                      PC := Base + (I shl 2) - 4;
+                      Slow(InstructionAt(PC));
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    // STPW
+                    var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                    if A and 7 = 0 then
+                    begin
+                      var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                      Ram[At] := (X[Op and 63] and Low32) or (X[(Op shr 12) and 63] shl 32);
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    PC := Base + (I shl 2) - 4;
+                    Slow(InstructionAt(PC));
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  // SBFXX
+                  // SBFM: to the top, (Op shr 12) and 63 bits up, then down
+                  X[Op and 63] := (X[(Op shr 6) and 63] shl
+                      ((Op shr 12) and 63)).ShiftRightArithmetic(Integer(Op shr 24));
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atORRW then
+                begin
+                  if Op >= atSETW then
+                  begin
+                    // SETW
+                    X[Op and 63] := Integer(Op shr 24) and Low32;
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  if Op >= atADDWL then
+                  begin
+                    if Op >= atSLOWB then
+                    begin
+                      // SLOWB
+                      // It sets PC
+                      if Kind <> KindFlags then
+                      begin
+                        MakeFlags(Kind, Left, Right);
+                        Kind := KindFlags;
+                      end;
+                      PC := Base + (I shl 2) - 4;
+                      FDone := K + I;
+                      Branch(Op and Low32);
+                      Target := PC;
+                      Leave := True;
+                      Break;
+                    end;
+                    // ADDWL
+                    X[Op and 63] := (X[(Op shr 6) and 63] +
+                        (X[(Op shr 12) and 63] shl Integer(Op shr 24))) and Low32;
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  if Op >= atSUBSX then
+                  begin
+                    if Op >= atMSRDAIF then
+                    begin
+                      // MSRDAIF
+                      Sys[SysDaif] := X[(Op shr 6) and 63] and $3C0;
+                      if FInterruptLine then
+                      begin
+                        Leave := True;
+                        Break;
+                      end;
+                      Op := Code[I];
+                      Continue;
+                    end;
+                    // SUBSX
+                    Left := X[(Op shr 6) and 63];
+                    Right := X[(Op shr 12) and 63];
+                    Kind := KindWide;
+                    X[Op and 63] := Left - Right;
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  // ORRW
+                  X[Op and 63] := (X[(Op shr 6) and 63] or X[(Op shr 12) and 63]) and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                // BLO
+                if Kind >= KindWide then
+                begin
+                  if UInt64(Left) >= UInt64(Right) then
+                  begin
+                    Op := Code[I];
+                    Continue;
+                  end;
+                end
+                else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
+                begin
+                  Op := Code[I];
+                  Continue;
+                end;
+                var Step := Integer(Op shr 24) - 1;
+                I := I + Step;
+                K := K - Step;
+                if (I and -1024 <> 0) or (K + I >= Limit) then
+                  Break;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atTBNZ then
+              begin
+                // TBNZ
+                if (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and 1 <> 0 then
+                begin
+                  var Step := Integer(Op shr 24) - 1;
+                  I := I + Step;
+                  K := K - Step;
+                  if (I and -1024 <> 0) or (K + I >= Limit) then
+                    Break;
+                  Op := Code[I];
+                  Continue;
+                end;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atLDRH then
+              begin
+                if Op >= atSTRH then
+                begin
+                  // STRH
+                  var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                  if A and 1 = 0 then
+                  begin
+                    var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                    var Shift := (A and 6) shl 3;
+                    Ram[At] := (Ram[At] and not (Int64($FFFF) shl Shift)) or
+                        ((X[Op and 63] and $FFFF) shl Shift);
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  FSpace.Store16(A, X[Op and 63]);
+                  Op := Code[I];
+                  Continue;
+                end;
+                // LDRH
+                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                if A and 1 = 0 then
+                begin
+                  X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
+                      ((A and 6) shl 3)) and $FFFF;
+                  Op := Code[I];
+                  Continue;
+                end;
+                X[Op and 63] := FSpace.Load16(A);
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atSUBSXI then
+              begin
+                // SUBSXI
+                Left := X[(Op shr 6) and 63];
+                Right := Integer(Op shr 24);
+                Kind := KindWide;
+                X[Op and 63] := Left - Right;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atCCMPX then
+              begin
+                if Op >= atLSLWI then
+                begin
+                  if Op >= atANDSX then
+                  begin
+                    // ANDSX
+                    Left := X[(Op shr 6) and 63] and X[(Op shr 12) and 63];
+                    Right := 0;
+                    Kind := KindLogic;
+                    X[Op and 63] := Left;
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  // LSLWI
+                  X[Op and 63] := (X[(Op shr 6) and 63] shl Integer(Op shr 24)) and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                // CCMPX
+                // The lower half of the immediate: the condition; the upper: what the flags are if it does not hold
+                if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
+                begin
+                  Left := X[(Op shr 6) and 63];
+                  Right := X[(Op shr 12) and 63];
+                  Kind := KindWide;
+                end
+                else
+                begin
+                  Flags := Integer(Op shr 24) shr 4;
+                  Kind := KindFlags;
+                end;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atSUBSWI then
+              begin
+                // SUBSWI
                 Left := Int64(Integer(X[(Op shr 6) and 63]));
-                Right := Int64(Integer(X[(Op shr 12) and 63]));
+                Right := Integer(Op shr 24);
                 Kind := KindNarrow;
-              end
-              else
-              begin
-                Flags := Integer(Op shr 24) shr 4;
-                Kind := KindFlags;
+                X[Op and 63] := (Left - Right) and Low32;
+                Op := Code[I];
+                Continue;
               end;
+              if Op >= atSUBXL then
+              begin
+                // SUBXL
+                X[Op and 63] := X[(Op shr 6) and 63] -
+                    (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+                Op := Code[I];
+                Continue;
+              end;
+              // LDRSBXR
+              var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
+              X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shl
+                  (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56);
+              Op := Code[I];
+              Continue;
+            end;
+            if Op < atLDRBPOST then
+            begin
+              // MOVX
+              X[Op and 63] := X[(Op shr 12) and 63];
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atCMPXI then
+            begin
+              if Op >= atCBNZW then
+              begin
+                if Op >= atSTRBR then
+                begin
+                  if Op >= atMRSREG then
+                  begin
+                    // MRSREG
+                    X[Op and 63] := Sys[Integer(Op shr 24)];
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  if Op >= atSXTW then
+                  begin
+                    // SXTW
+                    X[Op and 63] := Int64(Integer(X[(Op shr 6) and 63]));
+                    Op := Code[I];
+                    Continue;
+                  end;
+                  // STRBR
+                  var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
+                  var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                  var Shift := (A and 7) shl 3;
+                  Ram[At] := (Ram[At] and not (Int64(255) shl Shift)) or
+                      ((X[Op and 63] and 255) shl Shift);
+                  Op := Code[I];
+                  Continue;
+                end;
+                // CBNZW
+                if X[(Op shr 6) and 63] and Low32 <> 0 then
+                begin
+                  var Step := Integer(Op shr 24) - 1;
+                  I := I + Step;
+                  K := K - Step;
+                  if (I and -1024 <> 0) or (K + I >= Limit) then
+                    Break;
+                  Op := Code[I];
+                  Continue;
+                end;
+                Op := Code[I];
+                Continue;
+              end;
+              // CMPXI
+              Left := X[(Op shr 6) and 63];
+              Right := Integer(Op shr 24);
+              Kind := KindWide;
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atLDRBR then
+            begin
+              if Op < atLDRSBWR then
+              begin
+                // LDRBR
+                var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
+                X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
+                    ((A and 7) shl 3)) and 255;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atLDRQ then
+              begin
+                if Op >= atMOVK then
+                begin
+                  // MOVK
+                  // (Op shr 6) and 63 is the shift
+                  X[Op and 63] := (X[Op and 63] and not (Int64($FFFF) shl ((Op shr 6) and 63))) or
+                      (Int64(Integer(Op shr 24)) shl ((Op shr 6) and 63));
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atORRWI then
+                begin
+                  // ORRWI
+                  X[Op and 63] := (X[(Op shr 6) and 63] or Integer(Op shr 24)) and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                // LDRQ
+                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                if (A and 7 = 0) and (A and 4095 <> 4088) then
+                begin
+                  var At := (A + Reads[(A shr 12) and Slots]) shr 3;
+                  VLow[Op and 63] := Ram[At];
+                  VHigh[Op and 63] := Ram[At + 1];
+                  Op := Code[I];
+                  Continue;
+                end;
+                PC := Base + (I shl 2) - 4;
+                Slow(InstructionAt(PC));
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atBLE then
+              begin
+                // BLE
+                if Kind >= KindWide then
+                begin
+                  if Left > Right then
+                  begin
+                    Op := Code[I];
+                    Continue;
+                  end;
+                end
+                else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
+                begin
+                  Op := Code[I];
+                  Continue;
+                end;
+                var Step := Integer(Op shr 24) - 1;
+                I := I + Step;
+                K := K - Step;
+                if (I and -1024 <> 0) or (K + I >= Limit) then
+                  Break;
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atSTRQ then
+              begin
+                // STRQ
+                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                if (A and 7 = 0) and (A and 4095 <> 4088) then
+                begin
+                  var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+                  Ram[At] := VLow[Op and 63];
+                  Ram[At + 1] := VHigh[Op and 63];
+                  Op := Code[I];
+                  Continue;
+                end;
+                PC := Base + (I shl 2) - 4;
+                Slow(InstructionAt(PC));
+                Op := Code[I];
+                Continue;
+              end;
+              // LDRSBWR
+              var A := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
+              X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shl
+                  (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56) and Low32;
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atBLS then
+            begin
+              // BLS
+              if Kind >= KindWide then
+              begin
+                if UInt64(Left) > UInt64(Right) then
+                begin
+                  Op := Code[I];
+                  Continue;
+                end;
+              end
+              else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
+              begin
+                Op := Code[I];
+                Continue;
+              end;
+              var Step := Integer(Op shr 24) - 1;
+              I := I + Step;
+              K := K - Step;
+              if (I and -1024 <> 0) or (K + I >= Limit) then
+                Break;
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atSETHIGH then
+            begin
+              if Op >= atLSLVX then
+              begin
+                // LSLVX
+                X[Op and 63] := X[(Op shr 6) and 63] shl (X[(Op shr 12) and 63] and 63);
+                Op := Code[I];
+                Continue;
+              end;
+              // SETHIGH
+              // MOVZ, MOVN of a part above the 32 bits of an immediate; (Op shr 12) and 63 is the shift, (Op shr 6) and 63 is 0 or XORs
+              X[Op and 63] := (Int64(Integer(Op shr 24)) shl ((Op shr 12) and 63)) xor
+                  X[(Op shr 6) and 63];
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atLSLVW then
+            begin
+              // LSLVW
+              X[Op and 63] := (X[(Op shr 6) and 63] shl (X[(Op shr 12) and 63] and 31)) and Low32;
               Op := Code[I];
               Continue;
             end;
             if Op >= atBCOND then
             begin
+              if Op >= atADDSXTW then
+              begin
+                // ADDSXTW
+                X[Op and 63] := X[(Op shr 6) and 63] +
+                    (Int64(Integer(X[(Op shr 12) and 63])) shl Integer(Op shr 24));
+                Op := Code[I];
+                Continue;
+              end;
               // BCOND
               if Holds((Op shr 12) and 63, Kind, Left, Right) then
               begin
@@ -2048,259 +2071,271 @@ begin
               Op := Code[I];
               Continue;
             end;
-            // STRQ
-            var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-            if (A and 7 = 0) and (A and 4095 <> 4088) then
-            begin
-              var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-              Ram[At] := VLow[Op and 63];
-              Ram[At + 1] := VHigh[Op and 63];
-              Op := Code[I];
-              Continue;
-            end;
-            PC := Base + (I shl 2) - 4;
-            Slow(InstructionAt(PC));
+            // LDRBPOST
+            var A := X[(Op shr 6) and 63];
+            X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr ((A and 7) shl 3)) and
+                255;
+            X[(Op shr 6) and 63] := A + Integer(Op shr 24);
             Op := Code[I];
             Continue;
           end;
-          if Op >= atADDXL then
+          if Op >= atCMPWI then
           begin
-            if Op >= atLDPXPOST then
+            if Op >= atCBZX then
             begin
-              if Op >= atLDRB then
+              if Op >= atUBFX then
               begin
-                // LDRB
-                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr
-                    ((A and 7) shl 3)) and 255;
+                // UBFX
+                // LSR, UBFX, UXTB, UXTH: (Op shr 12) and 63 is the shift, the immediate the width
+                X[Op and 63] := (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and
+                    ((Int64(1) shl Integer(Op shr 24)) - 1);
                 Op := Code[I];
                 Continue;
               end;
-              // LDPXPOST
-              var A := X[(Op shr 6) and 63];
-              if (A and 7 = 0) and (A and 4095 <> 4088) then
+              if Op >= atNOP then
               begin
-                var At := (A + Reads[(A shr 12) and Slots]) shr 3;
-                X[Op and 63] := Ram[At];
-                X[(Op shr 12) and 63] := Ram[At + 1];
-                X[(Op shr 6) and 63] := A + Integer(Op shr 24);
+                // NOP
                 Op := Code[I];
                 Continue;
               end;
-              PC := Base + (I shl 2) - 4;
-              Slow(InstructionAt(PC));
+              // CBZX
+              if X[(Op shr 6) and 63] = 0 then
+              begin
+                var Step := Integer(Op shr 24) - 1;
+                I := I + Step;
+                K := K - Step;
+                if (I and -1024 <> 0) or (K + I >= Limit) then
+                  Break;
+                Op := Code[I];
+                Continue;
+              end;
               Op := Code[I];
               Continue;
             end;
-            if Op < atBGT then
+            // CMPWI
+            Left := Int64(Integer(X[(Op shr 6) and 63]));
+            Right := Integer(Op shr 24);
+            Kind := KindNarrow;
+            Op := Code[I];
+            Continue;
+          end;
+          if Op >= atMADDX then
+          begin
+            if Op >= atADRX then
             begin
-              if Op >= atMADDX then
-              begin
-                if Op >= atORRWI then
-                begin
-                  if Op >= atEXTRW then
-                  begin
-                    // EXTRW
-                    X[Op and 63] := ((X[(Op shr 12) and 63] and Low32) shr Integer(Op shr 24) or
-                        (X[(Op shr 6) and 63] shl (32 - Integer(Op shr 24)))) and Low32;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  // ORRWI
-                  X[Op and 63] := (X[(Op shr 6) and 63] or Integer(Op shr 24)) and Low32;
-                  Op := Code[I];
-                  Continue;
-                end;
-                // MADDX
-                // The immediate is the number of the addend
-                X[Op and 63] := X[Integer(Op shr 24)] +
-                    X[(Op shr 6) and 63] * X[(Op shr 12) and 63];
-                Op := Code[I];
-                Continue;
-              end;
-              // ADDXL
-              X[Op and 63] := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+              // ADRX
+              // ADR, ADRP: from the start of the page, which may be mapped at several addresses
+              X[Op and 63] := Base + Integer(Op shr 24);
               Op := Code[I];
               Continue;
             end;
-            if Op >= atSBFXW then
+            if Op >= atCSELX then
             begin
-              if Op >= atANDSW then
+              if Op >= atCSINCX then
               begin
-                if Op >= atADDUXTW then
+                if Op >= atADDW then
                 begin
-                  // ADDUXTW
-                  X[Op and 63] := X[(Op shr 6) and 63] +
-                      ((X[(Op shr 12) and 63] and Low32) shl Integer(Op shr 24));
+                  // ADDW
+                  X[Op and 63] := (X[(Op shr 6) and 63] + X[(Op shr 12) and 63]) and Low32;
                   Op := Code[I];
                   Continue;
                 end;
-                // ANDSW
-                Left := Int64(Integer(X[(Op shr 6) and 63] and X[(Op shr 12) and 63]));
+                // CSINCX
+                if Holds(Integer(Op shr 24), Kind, Left, Right) then
+                  X[Op and 63] := X[(Op shr 6) and 63]
+                else
+                  X[Op and 63] := X[(Op shr 12) and 63] + 1;
+                Op := Code[I];
+                Continue;
+              end;
+              // CSELX
+              if Holds(Integer(Op shr 24), Kind, Left, Right) then
+                X[Op and 63] := X[(Op shr 6) and 63]
+              else
+                X[Op and 63] := X[(Op shr 12) and 63];
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atCBZW then
+            begin
+              // CBZW
+              if X[(Op shr 6) and 63] and Low32 = 0 then
+              begin
+                var Step := Integer(Op shr 24) - 1;
+                I := I + Step;
+                K := K - Step;
+                if (I and -1024 <> 0) or (K + I >= Limit) then
+                  Break;
+                Op := Code[I];
+                Continue;
+              end;
+              Op := Code[I];
+              Continue;
+            end;
+            if Op >= atPAGEEND then
+            begin
+              if Op >= atANDSWI then
+              begin
+                if Op >= atBLR then
+                begin
+                  // BLR
+                  Target := X[(Op shr 6) and 63];
+                  X[30] := Base + (I shl 2);
+                  Break;
+                end;
+                // ANDSWI
+                Left := Int64(Integer(X[(Op shr 6) and 63] and Integer(Op shr 24)));
                 Right := 0;
                 Kind := KindLogic;
                 X[Op and 63] := Left and Low32;
                 Op := Code[I];
                 Continue;
               end;
-              if Op >= atBICW then
+              // PAGEEND
+              // Not an instruction: what is behind the last one of the page
+              I := 1024;
+              Break;
+            end;
+            // MADDX
+            // The immediate is the number of the addend
+            X[Op and 63] := X[Integer(Op shr 24)] + X[(Op shr 6) and 63] * X[(Op shr 12) and 63];
+            Op := Code[I];
+            Continue;
+          end;
+          if Op < atLDRXR then
+          begin
+            if Op >= atADDX then
+            begin
+              // ADDX
+              X[Op and 63] := X[(Op shr 6) and 63] + X[(Op shr 12) and 63];
+              Op := Code[I];
+              Continue;
+            end;
+            // UNDECODED
+            PC := Base + (I shl 2) - 4;
+            Code[I - 1] := Decode(InstructionAt(PC));
+            I := I - 1;
+            Op := Code[I];
+            Continue;
+          end;
+          if Op < atANDSW then
+          begin
+            // LDRXR
+            var A := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+            if A and 7 = 0 then
+            begin
+              X[Op and 63] := Ram[(A + Reads[(A shr 12) and Slots]) shr 3];
+              Op := Code[I];
+              Continue;
+            end;
+            X[Op and 63] := FSpace.Load64(A);
+            Op := Code[I];
+            Continue;
+          end;
+          if Op >= atSTRXR then
+          begin
+            // STRXR
+            var A := X[(Op shr 6) and 63] + (X[(Op shr 12) and 63] shl Integer(Op shr 24));
+            if A and 7 = 0 then
+            begin
+              var At := (A + Writes[(A shr 12) and Slots]) shr 3;
+              Ram[At] := X[Op and 63];
+              Op := Code[I];
+              Continue;
+            end;
+            FSpace.Store64(A, X[Op and 63]);
+            Op := Code[I];
+            Continue;
+          end;
+          if Op < atLDRSBWPOST then
+          begin
+            if Op >= atCCMPWI then
+            begin
+              // CCMPWI
+              if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
               begin
-                if Op >= atORRXI then
+                Left := Int64(Integer(X[(Op shr 6) and 63]));
+                Right := (Op shr 12) and 63;
+                Kind := KindNarrow;
+              end
+              else
+              begin
+                Flags := Integer(Op shr 24) shr 4;
+                Kind := KindFlags;
+              end;
+              Op := Code[I];
+              Continue;
+            end;
+            // ANDSW
+            Left := Int64(Integer(X[(Op shr 6) and 63] and X[(Op shr 12) and 63]));
+            Right := 0;
+            Kind := KindLogic;
+            X[Op and 63] := Left and Low32;
+            Op := Code[I];
+            Continue;
+          end;
+          if Op < atANDX then
+          begin
+            // LDRSBWPOST
+            var A := X[(Op shr 6) and 63];
+            X[Op and 63] := (Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shl
+                (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56) and Low32;
+            X[(Op shr 6) and 63] := A + Integer(Op shr 24);
+            Op := Code[I];
+            Continue;
+          end;
+          if Op >= atCCMPW then
+          begin
+            if Op >= atSUBSW then
+            begin
+              if Op >= atLDRSW then
+              begin
+                // LDRSW
+                var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                if A and 3 = 0 then
                 begin
-                  // ORRXI
-                  X[Op and 63] := X[(Op shr 6) and 63] or Integer(Op shr 24);
+                  X[Op and 63] := Int64(
+                    Integer(Ram[(A + Reads[(A shr 12) and Slots]) shr 3] shr ((A and 4) shl 3))
+                  );
                   Op := Code[I];
                   Continue;
                 end;
+                X[Op and 63] := Int64(Integer(FSpace.Load32(A)));
+                Op := Code[I];
+                Continue;
+              end;
+              if Op >= atBICW then
+              begin
                 // BICW
                 X[Op and 63] := X[(Op shr 6) and 63] and not X[(Op shr 12) and 63] and Low32;
                 Op := Code[I];
                 Continue;
               end;
-              // SBFXW
-              X[Op and 63] := (X[(Op shr 6) and 63] shl ((Op shr 12) and 63)).ShiftRightArithmetic(
-                Integer(Op shr 24)
-              ) and Low32;
+              // SUBSW
+              Left := Int64(Integer(X[(Op shr 6) and 63]));
+              Right := Int64(Integer(X[(Op shr 12) and 63]));
+              Kind := KindNarrow;
+              X[Op and 63] := (Left - Right) and Low32;
               Op := Code[I];
               Continue;
             end;
-            // BGT
-            if Kind >= KindWide then
+            // CCMPW
+            if Holds(Integer(Op shr 24) and 15, Kind, Left, Right) then
             begin
-              if Left <= Right then
-              begin
-                Op := Code[I];
-                Continue;
-              end;
+              Left := Int64(Integer(X[(Op shr 6) and 63]));
+              Right := Int64(Integer(X[(Op shr 12) and 63]));
+              Kind := KindNarrow;
             end
-            else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
+            else
             begin
-              Op := Code[I];
-              Continue;
-            end;
-            var Step := Integer(Op shr 24) - 1;
-            I := I + Step;
-            K := K - Step;
-            if (I and -1024 <> 0) or (K + I >= Limit) then
-              Break;
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atNOP then
-          begin
-            // NOP
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atSTRW then
-          begin
-            // STRW
-            var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-            if A and 3 = 0 then
-            begin
-              var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-              var Shift := (A and 4) shl 3;
-              Ram[At] := (Ram[At] and not (Int64(Low32) shl Shift)) or
-                  ((X[Op and 63] and Low32) shl Shift);
-              Op := Code[I];
-              Continue;
-            end;
-            FSpace.Store32(A, X[Op and 63]);
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atADDW then
-          begin
-            // ADDW
-            X[Op and 63] := (X[(Op shr 6) and 63] + X[(Op shr 12) and 63]) and Low32;
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atMOVK then
-          begin
-            // MOVK
-            // (Op shr 6) and 63 is the shift
-            X[Op and 63] := (X[Op and 63] and not (Int64($FFFF) shl ((Op shr 6) and 63))) or
-                (Int64(Integer(Op shr 24)) shl ((Op shr 6) and 63));
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atEORW then
-          begin
-            // EORW
-            X[Op and 63] := (X[(Op shr 6) and 63] xor X[(Op shr 12) and 63]) and Low32;
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atBGE then
-          begin
-            if Op >= atANDSX then
-            begin
-              // ANDSX
-              Left := X[(Op shr 6) and 63] and X[(Op shr 12) and 63];
-              Right := 0;
-              Kind := KindLogic;
-              X[Op and 63] := Left;
-              Op := Code[I];
-              Continue;
-            end;
-            // BGE
-            if Kind >= KindWide then
-            begin
-              if Left < Right then
-              begin
-                Op := Code[I];
-                Continue;
-              end;
-            end
-            else if not Holds((Op shr 12) and 63, Kind, Left, Right) then
-            begin
-              Op := Code[I];
-              Continue;
-            end;
-            var Step := Integer(Op shr 24) - 1;
-            I := I + Step;
-            K := K - Step;
-            if (I and -1024 <> 0) or (K + I >= Limit) then
-              Break;
-            Op := Code[I];
-            Continue;
-          end;
-          if Op >= atMSRDAIF then
-          begin
-            // MSRDAIF
-            Sys[SysDaif] := X[(Op shr 6) and 63] and $3C0;
-            if FInterruptLine then
-            begin
-              Leave := True;
-              Break;
+              Flags := Integer(Op shr 24) shr 4;
+              Kind := KindFlags;
             end;
             Op := Code[I];
             Continue;
           end;
-          if Op < atLSRVW then
-          begin
-            if Op < atSTRBPOST then
-            begin
-              // UNDECODED
-              PC := Base + (I shl 2) - 4;
-              Code[I - 1] := Decode(InstructionAt(PC));
-              I := I - 1;
-              Op := Code[I];
-              Continue;
-            end;
-            // STRBPOST
-            var A := X[(Op shr 6) and 63];
-            var At := (A + Writes[(A shr 12) and Slots]) shr 3;
-            var Shift := (A and 7) shl 3;
-            Ram[At] := (Ram[At] and not (Int64(255) shl Shift)) or
-                ((X[Op and 63] and 255) shl Shift);
-            X[(Op shr 6) and 63] := A + Integer(Op shr 24);
-            Op := Code[I];
-            Continue;
-          end;
-          // LSRVW
-          X[Op and 63] := (X[(Op shr 6) and 63] and Low32) shr (X[(Op shr 12) and 63] and 31);
+          // ANDX
+          X[Op and 63] := X[(Op shr 6) and 63] and X[(Op shr 12) and 63];
           Op := Code[I];
           Continue;
           // </generated loop>
@@ -2343,6 +2378,8 @@ begin
           raise Exception.Create(Format('the instruction loop left an array at 0x%x', [PC]));
         LoadStore(W);
         PC := PC + 4;
+        if FMemory.TakeBusUsed then
+          FInterruptLine := FDevices.InterruptLine;
       except
         on EGuestAbort do
           Aborted := True;
@@ -2384,7 +2421,7 @@ begin
       MakeFlags(Kind, Left, Right);
       Kind := KindFlags;
       PC := Base + (I shl 2);
-      Synchronous(ClassCall, 0, PC);
+      Synchronous(ClassCall, FCallNumber, PC);
     end
     else
       PC := Target;

@@ -251,7 +251,11 @@ begin
 end;
 
 // Value, which has Bits bits with or without a sign, times 2 to the power of Shift
-function ShiftLane(Value: Int64; Shift, Bits: Integer; IsUnsigned, IsRounding, IsSaturating: Boolean): Int64;
+function ShiftLane(
+  Value: Int64;
+  Shift, Bits: Integer;
+  IsUnsigned, IsRounding, IsSaturating: Boolean
+): Int64;
 begin
   if Shift >= 0 then
   begin
@@ -508,7 +512,8 @@ begin
   if IsSecond then
     Inc(Kind, 8);
   // Which there are: without U 0 to 7 and 8, 9, 10, 14, 15; with U 16 to 23 without 17 and 25 ...
-  if not (Kind in [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 30]) then
+  if not (Kind in
+      [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 30]) then
     Exit(False);
   if FIsScalar then
   begin
@@ -673,7 +678,12 @@ begin
       8:
         R := D + A * B;
       9, 11:
-        R := AddWithSaturation(SignExtend(D, Bits * 2), DoublingLong(A, B, Bits), Op = 11, Bits * 2);
+        R := AddWithSaturation(
+          SignExtend(D, Bits * 2),
+          DoublingLong(A, B, Bits),
+          Op = 11,
+          Bits * 2
+        );
       10:
         R := D - A * B;
       12:
@@ -1260,7 +1270,12 @@ begin
         11:
           R := DoublingLong(A, B, Bits);
         3, 7:
-          R := AddWithSaturation(SignExtend(D, Bits * 2), DoublingLong(A, B, Bits), Op = 7, Bits * 2);
+          R := AddWithSaturation(
+            SignExtend(D, Bits * 2),
+            DoublingLong(A, B, Bits),
+            Op = 7,
+            Bits * 2
+          );
       end;
       SetLane(FSize + 1, I, R);
     end;
