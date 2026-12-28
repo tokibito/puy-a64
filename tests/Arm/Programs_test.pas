@@ -16,6 +16,12 @@ uses
 procedure HelloFromC;
 begin
   CheckSame([Programs + 'hello', 'a', 'b c']);
+  // The C library handles long texts in another way
+  for var Count in [1, 16, 31, 64, 100, 300, 1100] do
+  begin
+    var Long := StringOfChar('/', Count);
+    CheckSame([TPath.GetFullPath(Programs) + Long + 'hello', Long]);
+  end;
 end;
 
 [Test]
