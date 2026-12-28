@@ -26,6 +26,9 @@ const
   AccessWrite = 1;
   AccessFetch = 2;
 
+  // The slots for the pages of instructions
+  FetchSlots = 1024;
+
 type
   // The guest gets an exception for a memory access: the fields of ESR_EL1 and FAR_EL1 are in
   // TSystemMemory.FaultStatus and the other properties
@@ -68,7 +71,7 @@ type
 
     // The decoded instructions of the pages of the RAM
     FCode: TArray<TArray<Int64>>;
-    // The pages that instructions were run from: the address, plus 1 for EL0
+    // The pages that instructions were run from: the address, plus 4 for EL0
     FFetchTags: TArray<Int64>;
     FFetchCode: TArray<TArray<Int64>>;
     FNoTags: TArray<Int64>;
@@ -144,6 +147,8 @@ type
     property Reads: TDeltas read FReads;
     property Writes: TDeltas read FWrites;
     property Level: Integer read FLevel;
+    property FetchTags: TArray<Int64> read FFetchTags;
+    property FetchCode: TArray<TArray<Int64>> read FFetchCode;
 
     // The fault status code
     property FaultStatus: Integer read FFaultStatus;
@@ -165,7 +170,6 @@ const
   SlotGlobal = 1;
   SlotLocal = 2;
 
-  FetchSlots = 1024;
   BlockCount = 4096;
 
   // Fault status codes; the first three are plus the level of the table
@@ -490,8 +494,8 @@ end;
 
 function TSystemMemory.Chunk(Address: Int64; Access: Integer; out Offset: Int64): Integer;
 begin
-  var Physical: Int64;
-  var At := Place(Address, Access, Physical);
+  var Elsewhere: Int64;
+  var At := Place(Address, Access, Elsewhere);
   if At < 0 then
     Fail(Address, FaultExternal, Access);
   Offset := (At shl 3) + (Address and 7);
@@ -503,7 +507,7 @@ end;
 function TSystemMemory.CodeOf(Address: Int64; PageEnd: Int64): TArray<Int64>;
 begin
   var Slot := Integer((Address shr 12) and (FetchSlots - 1));
-  var Tag := (Address and PageMask) or (1 - FLevel);
+  var Tag := (Address and PageMask) or (4 * (1 - FLevel));
   if FFetchTags[Slot] = Tag then
     Exit(FFetchCode[Slot]);
   var Page := (Translate(Address, AccessFetch) - RamBase) shr 12;

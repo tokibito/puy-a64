@@ -58,6 +58,7 @@ begin
   var ToWrite := ToRead;
   var Cell := 'P[At]';
   var Cell1 := 'P[At + 1]';
+  var Sync: string := '';
   if IsSystem then
   begin
     Load := 'Ram[(A + Reads[(A shr 12) and Slots]) shr 3]';
@@ -65,6 +66,7 @@ begin
     ToWrite := 'var At := (A + Writes[(A shr 12) and Slots]) shr 3;';
     Cell := 'Ram[At]';
     Cell1 := 'Ram[At + 1]';
+    Sync := 'FDone := K + I;';
   end;
   Result := Body.Replace('{JUMP}', JumpLines)
       .Replace('{SLOW}', SlowLines)
@@ -74,6 +76,7 @@ begin
       .Replace('{TOREAD}', ToRead)
       .Replace('{TOWRITE}', ToWrite)
       .Replace('{CELL}', Cell)
+      .Replace('{SYNC}', Sync)
       .Replace('{CELL1}', Cell1)
       .Replace('{D}', 'Op and 63')
       .Replace('{N}', '(Op shr 6) and 63')
@@ -238,6 +241,9 @@ begin
   var Root := Nodes[0];
   AddFirst(Root, Undecoded);
   Number(Root);
+  // The number is in the upper byte of an operation, and the comparisons are signed
+  if Length(Names) > 128 then
+    raise Exception.Create('more than 128 operations');
 
   Output_ := TStringBuilder.Create;
   for var I := 0 to High(Names) do
@@ -264,7 +270,15 @@ begin
   Output_.Clear;
   Emit('    ', 'I := I + 1;');
   if Counting then
+  begin
     Emit('    ', 'OpCounts[Op shr 56] := OpCounts[Op shr 56] + 1;');
+    if IsSystem then
+      Emit(
+        '    ',
+        'if (Op shr 56 = opSLOW) or (Op shr 56 = opSLOWF) or (Op shr 56 = opSLOWB) then'#10 +
+            'CountSlow(Op and Low32);'
+      );
+  end;
   EmitNode(Root, '    ');
   var Source := TFile.ReadAllText(Dir + UnitName);
   Source := Splice(Source, 'numbers', Numbers);

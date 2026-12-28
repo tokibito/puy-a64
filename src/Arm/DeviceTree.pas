@@ -33,7 +33,8 @@ type
     function Finish: TBytes;
   end;
 
-function BuildDeviceTree(RamSize: Integer; const Arguments: string): TBytes;
+// Seed: random bytes for the kernel, which has no other source of them at the start
+function BuildDeviceTree(RamSize: Integer; const Arguments: string; const Seed: TBytes): TBytes;
 
 implementation
 
@@ -155,7 +156,7 @@ begin
   Result := Copy(FBlocks, 0, FBlockSize) + Blocks + FStrings;
 end;
 
-function BuildDeviceTree(RamSize: Integer; const Arguments: string): TBytes;
+function BuildDeviceTree(RamSize: Integer; const Arguments: string; const Seed: TBytes): TBytes;
 const
   GicHandle = 1;
   // The kinds and the triggers of interrupts, as the binding of the GIC has them
@@ -176,6 +177,7 @@ begin
   T.Text('stdout-path', '/serial@9000000');
   if Arguments <> '' then
     T.Text('bootargs', Arguments);
+  T.Bytes('rng-seed', Seed);
   T.EndNode;
 
   T.BeginNode('memory@40000000');

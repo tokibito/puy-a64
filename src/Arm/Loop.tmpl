@@ -15,8 +15,12 @@
 #   {LOAD}          the 64-bit word of the memory that A is in, to read it
 #   {TOREAD}        declares what {CELL} and {CELL1} need: the word that A is in and the next one
 #   {TOWRITE}       the same to write them
+#   {SYNC}          keeps the count of the instructions, for the clock
 #   {SLOW}          the general code for the instruction, whose word is in the operation
 #   {REDO}          the same for an operation that does not hold the word
+#
+# A Break leaves the page: to Target, or else to the instruction I. With Leave := True before it
+# the loop ends there.
 #
 # In the bodies Op is the operation, I the index of the next instruction in the page and K + I the
 # number of instructions so far. A page without memory, or one that the TLB does not have, raises
@@ -124,6 +128,51 @@ X[{D}] := X[{N}] shl {IMM};
 X[{D}] := (X[{N}] shl {IMM}) and Low32;
 @op SXTW
 X[{D}] := Int64(Integer(X[{N}]));
+@op SBFXX
+# SBFM: to the top, {M} bits up, then down
+X[{D}] := (X[{N}] shl ({M})).ShiftRightArithmetic({IMM});
+@op SBFXW
+X[{D}] := (X[{N}] shl ({M})).ShiftRightArithmetic({IMM}) and Low32;
+@op UBFIZ
+X[{D}] := (X[{N}] and ((Int64(1) shl {IMM}) - 1)) shl ({M});
+@op MOVK
+# {N} is the shift
+X[{D}] := (X[{D}] and not (Int64($FFFF) shl ({N}))) or (Int64({IMM}) shl ({N}));
+@op MOVKW
+X[{D}] := (X[{D}] and Low32 and not (Int64($FFFF) shl ({N}))) or (Int64({IMM}) shl ({N}));
+@op SETW
+X[{D}] := {IMM} and Low32;
+@op SETHIGH
+# MOVZ, MOVN of a part above the 32 bits of an immediate; {M} is the shift, {N} is 0 or XORs
+X[{D}] := (Int64({IMM}) shl ({M})) xor X[{N}];
+@op ORRXI
+X[{D}] := X[{N}] or {IMM};
+@op ORRWI
+X[{D}] := (X[{N}] or {IMM}) and Low32;
+@op EORXI
+X[{D}] := X[{N}] xor {IMM};
+@op EORWI
+X[{D}] := (X[{N}] xor {IMM}) and Low32;
+@op LSLVX
+X[{D}] := X[{N}] shl (X[{M}] and 63);
+@op LSLVW
+X[{D}] := (X[{N}] shl (X[{M}] and 31)) and Low32;
+@op LSRVX
+X[{D}] := X[{N}] shr (X[{M}] and 63);
+@op LSRVW
+X[{D}] := (X[{N}] and Low32) shr (X[{M}] and 31);
+@op SUBXL
+X[{D}] := X[{N}] - (X[{M}] shl {IMM});
+@op ADDWL
+X[{D}] := (X[{N}] + (X[{M}] shl {IMM})) and Low32;
+@op ADDSXTW
+X[{D}] := X[{N}] + (Int64(Integer(X[{M}])) shl {IMM});
+@op ADDUXTW
+X[{D}] := X[{N}] + ((X[{M}] and Low32) shl {IMM});
+@op EXTRW
+X[{D}] := ((X[{M}] and Low32) shr {IMM} or (X[{N}] shl (32 - {IMM}))) and Low32;
+@op BICW
+X[{D}] := X[{N}] and not X[{M}] and Low32;
 @op MADDX
 # The immediate is the number of the addend
 X[{D}] := X[{IMM}] + X[{N}] * X[{M}];
@@ -137,6 +186,65 @@ if Holds({IMM}, Kind, Left, Right) then
   X[{D}] := X[{N}] and Low32
 else
   X[{D}] := X[{M}] and Low32;
+@op CSINCX
+if Holds({IMM}, Kind, Left, Right) then
+  X[{D}] := X[{N}]
+else
+  X[{D}] := X[{M}] + 1;
+@op CSNEGX
+if Holds({IMM}, Kind, Left, Right) then
+  X[{D}] := X[{N}]
+else
+  X[{D}] := -X[{M}];
+@op CCMPX
+# The lower half of the immediate: the condition; the upper: what the flags are if it does not hold
+if Holds({IMM} and 15, Kind, Left, Right) then
+begin
+  Left := X[{N}];
+  Right := X[{M}];
+  Kind := KindWide;
+end
+else
+begin
+  Flags := {IMM} shr 4;
+  Kind := KindFlags;
+end;
+@op CCMPW
+if Holds({IMM} and 15, Kind, Left, Right) then
+begin
+  Left := Int64(Integer(X[{N}]));
+  Right := Int64(Integer(X[{M}]));
+  Kind := KindNarrow;
+end
+else
+begin
+  Flags := {IMM} shr 4;
+  Kind := KindFlags;
+end;
+@op CCMPXI
+if Holds({IMM} and 15, Kind, Left, Right) then
+begin
+  Left := X[{N}];
+  Right := {M};
+  Kind := KindWide;
+end
+else
+begin
+  Flags := {IMM} shr 4;
+  Kind := KindFlags;
+end;
+@op CCMPWI
+if Holds({IMM} and 15, Kind, Left, Right) then
+begin
+  Left := Int64(Integer(X[{N}]));
+  Right := {M};
+  Kind := KindNarrow;
+end
+else
+begin
+  Flags := {IMM} shr 4;
+  Kind := KindFlags;
+end;
 @op CSINCW
 if Holds({IMM}, Kind, Left, Right) then
   X[{D}] := X[{N}] and Low32
@@ -181,6 +289,56 @@ begin
   {NEXT}
 end;
 X[{D}] := FSpace.Load64(A);
+@op LDRWR
+var A := X[{N}] + (X[{M}] shl {IMM});
+if A and 3 = 0 then
+begin
+  X[{D}] := ({LOAD} shr ((A and 4) shl 3)) and Low32;
+  {NEXT}
+end;
+X[{D}] := FSpace.Load32(A);
+@op LDRSW
+{ADDRESS}
+if A and 3 = 0 then
+begin
+  X[{D}] := Int64(Integer({LOAD} shr ((A and 4) shl 3)));
+  {NEXT}
+end;
+X[{D}] := Int64(Integer(FSpace.Load32(A)));
+@op LDRSBXR
+var A := X[{N}] + X[{M}];
+X[{D}] := ({LOAD} shl (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56);
+@op LDRSBWR
+var A := X[{N}] + X[{M}];
+X[{D}] := ({LOAD} shl (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56) and Low32;
+@op LDRBPOST
+var A := X[{N}];
+X[{D}] := ({LOAD} shr ((A and 7) shl 3)) and 255;
+X[{N}] := A + {IMM};
+@op LDRSBWPOST
+var A := X[{N}];
+X[{D}] := ({LOAD} shl (56 - ((A and 7) shl 3))).ShiftRightArithmetic(56) and Low32;
+X[{N}] := A + {IMM};
+@op STRBPOST
+var A := X[{N}];
+{TOWRITE}
+var Shift := (A and 7) shl 3;
+{CELL} := ({CELL} and not (Int64(255) shl Shift)) or ((X[{D}] and 255) shl Shift);
+X[{N}] := A + {IMM};
+@op STRBR
+var A := X[{N}] + X[{M}];
+{TOWRITE}
+var Shift := (A and 7) shl 3;
+{CELL} := ({CELL} and not (Int64(255) shl Shift)) or ((X[{D}] and 255) shl Shift);
+@op STRXR
+var A := X[{N}] + (X[{M}] shl {IMM});
+if A and 7 = 0 then
+begin
+  {TOWRITE}
+  {CELL} := X[{D}];
+  {NEXT}
+end;
+FSpace.Store64(A, X[{D}]);
 @op STRX
 {ADDRESS}
 if A and 7 = 0 then
@@ -236,6 +394,56 @@ begin
   {NEXT}
 end;
 {REDO}
+@op LDPXPRE
+{ADDRESS}
+if (A and 7 = 0) and (A and 4095 <> 4088) then
+begin
+  {TOREAD}
+  X[{D}] := {CELL};
+  X[{M}] := {CELL1};
+  X[{N}] := A;
+  {NEXT}
+end;
+{REDO}
+@op LDPW
+{ADDRESS}
+if A and 7 = 0 then
+begin
+  var Both := {LOAD};
+  X[{D}] := Both and Low32;
+  X[{M}] := Both shr 32;
+  {NEXT}
+end;
+{REDO}
+@op STPW
+{ADDRESS}
+if A and 7 = 0 then
+begin
+  {TOWRITE}
+  {CELL} := (X[{D}] and Low32) or (X[{M}] shl 32);
+  {NEXT}
+end;
+{REDO}
+@op LDRQ
+{ADDRESS}
+if (A and 7 = 0) and (A and 4095 <> 4088) then
+begin
+  {TOREAD}
+  VLow[{D}] := {CELL};
+  VHigh[{D}] := {CELL1};
+  {NEXT}
+end;
+{REDO}
+@op STRQ
+{ADDRESS}
+if (A and 7 = 0) and (A and 4095 <> 4088) then
+begin
+  {TOWRITE}
+  {CELL} := VLow[{D}];
+  {CELL1} := VHigh[{D}];
+  {NEXT}
+end;
+{REDO}
 @op STPX
 {ADDRESS}
 if (A and 7 = 0) and (A and 4095 <> 4088) then
@@ -266,7 +474,7 @@ X[30] := Base + (I shl 2);
 @op BR
 # BR, RET
 var T := X[{N}];
-if (T and -4096 <> Base) or (K + I >= Limit) then
+if (T and -4093 <> Base) or (K + I >= Limit) then
 begin
   Target := T;
   Break;
@@ -334,6 +542,110 @@ begin
   {NEXT}
 end;
 {JUMP}
+@op BHS
+if Kind >= KindWide then
+begin
+  if UInt64(Left) < UInt64(Right) then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
+@op BLO
+if Kind >= KindWide then
+begin
+  if UInt64(Left) >= UInt64(Right) then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
+@op BHI
+if Kind >= KindWide then
+begin
+  if UInt64(Left) <= UInt64(Right) then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
+@op BLS
+if Kind >= KindWide then
+begin
+  if UInt64(Left) > UInt64(Right) then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
+@op BGE
+if Kind >= KindWide then
+begin
+  if Left < Right then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
+@op BLT
+if Kind >= KindWide then
+begin
+  if Left >= Right then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
+@op BGT
+if Kind >= KindWide then
+begin
+  if Left <= Right then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
+@op BLE
+if Kind >= KindWide then
+begin
+  if Left > Right then
+  begin
+    {NEXT}
+  end;
+end
+else if not Holds({M}, Kind, Left, Right) then
+begin
+  {NEXT}
+end;
+{JUMP}
 @op BCOND
 if Holds({M}, Kind, Left, Right) then
 begin
@@ -353,13 +665,20 @@ Sys[SysDaif] := Sys[SysDaif] or {IMM};
 @system DAIFCLR
 Sys[SysDaif] := Sys[SysDaif] and not {IMM};
 if FInterruptLine then
+begin
+  Leave := True;
   Break;
+end;
 @system MSRDAIF
 Sys[SysDaif] := X[{N}] and $3C0;
 if FInterruptLine then
+begin
+  Leave := True;
   Break;
+end;
 @op SVC
 IsCall := True;
+Leave := True;
 Break;
 @op PAGEEND
 # Not an instruction: what is behind the last one of the page
@@ -383,8 +702,10 @@ begin
   Kind := KindFlags;
 end;
 PC := Base + (I shl 2) - 4;
+{SYNC}
 Branch(Op and Low32);
 Target := PC;
+Leave := True;
 Break;
 @op UNDECODED
 PC := Base + (I shl 2) - 4;

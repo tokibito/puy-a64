@@ -18,6 +18,7 @@ uses
   Arm.DeviceTree,
   Arm.SystemMemory,
   Puy.Bytes,
+  Puy.Crypto,
   Puy.Zstd;
 
 const
@@ -48,7 +49,12 @@ begin
   // text_offset and image_size, which counts what the kernel clears too
   var Offset := BytesToInt64s(Kernel, 8, 1)[0];
   var Size := BytesToInt64s(Kernel, 16, 1)[0];
-  var Tree := WholeWords(BuildDeviceTree(Machine.RamSize, Arguments));
+  var Seed: TBytes := nil;
+  SetLength(Seed, 64);
+  // With the clock that follows the instructions every run is the same
+  if not Machine.Devices.HasInstructionClock then
+    Seed := TCryptoRandom.Bytes(64);
+  var Tree := WholeWords(BuildDeviceTree(Machine.RamSize, Arguments, Seed));
   // In the last 2 MiB of the RAM, out of the way of the kernel
   var TreeAt := RamBase + Machine.RamSize - $200000;
   if RamBase + Offset + Size > TreeAt then
