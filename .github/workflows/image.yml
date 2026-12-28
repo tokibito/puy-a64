@@ -1,0 +1,60 @@
+name: Image
+
+# Makes the image of Linux (image/build.sh) and attaches everything a release of it needs, the
+# source code too, to a draft of the release that image/RELEASE names. Run it by hand when the image
+# changes, then look at the draft and publish it: that starts the release workflow.
+#
+# Nothing goes to artifacts: the source code alone has more than 300 MB.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: image
+
+jobs:
+  image:
+    name: Build the image and draft its release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Stop if the release is published
+        # What was published must not change
+        run: |
+          tag="$(cat image/RELEASE)"
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = false ]; then
+            echo "$tag is published: put a new tag in image/RELEASE" >&2
+            exit 1
+          fi
+      - name: Install Puy
+        env:
+          # Keep in step with `toolchain` in puy.toml
+          PUY_VERSION: 0.4.0
+        run: |
+          curl -fsSL "https://github.com/puy-lang/puy/releases/download/v${PUY_VERSION}/install.sh" | sh
+          echo "$HOME/.puy/bin" >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison cpio file flex libelf-dev libssl-dev rsync unzip wget
+          image/build.sh
+      - name: Try it
+        run: |
+          puy build
+          dist/linux-x64/puy-arm --linux images/linux.Image --until '~ # ' \
+              --type 'puy build primes.pas && ./primes' < /dev/null | tee boot.log
+          grep -q '17 primes' boot.log
+      - name: Attach to the draft
+        run: |
+          tag="$(cat image/RELEASE)"
+          gh release view "$tag" > /dev/null 2>&1 ||
+            gh release create "$tag" --draft --title "$tag" --target "$GITHUB_SHA" --generate-notes
+          gh release upload "$tag" build/release/* --clobber
