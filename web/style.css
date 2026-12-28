@@ -4,6 +4,8 @@ body { margin: 0 auto; max-width: 56rem; padding: 1rem; background: #14161a; col
 h1 { margin: 0; font-size: 1.5rem; }
 h2 { margin: 1.5rem 0 .25rem; font-size: 1rem; }
 a { color: #8ab8ff; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 .75rem; }
+nav a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
 .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
 .caption { display: block; font-family: ui-monospace, monospace; font-size: .875rem; color: #a5abb8; }
 button, select { min-height: 2.5rem; padding: .3rem .8rem; border: 1px solid #4a5060; border-radius: .4rem; background: #242832; color: inherit; font: inherit; }

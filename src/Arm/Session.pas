@@ -16,6 +16,7 @@ type
     FAfterEscape: Boolean;
     FQuit: Boolean;
     FStopText: TBytes;
+    FAnswer: TBytes;
     FMatched: Integer;
     FStopTextSeen: Boolean;
     FTail: TBytes;
@@ -31,8 +32,9 @@ type
     constructor Create(AMachine: TMachine);
     // Ctrl+A x ends the run (Ctrl+A Ctrl+A sends one Ctrl+A)
     procedure UseEscape;
-    // Ends the run when the guest has written Text
-    procedure StopAtText(const Text: string);
+    // Ends the run when the guest has written Text. With an Answer that is typed the first time,
+    // and the run ends the next time
+    procedure StopAtText(const Text, Answer: string);
     procedure Write(const Bytes: TBytes);
     // MaxInstructions: 0 for no limit
     procedure Run(MaxInstructions: Int64 = 0);
@@ -86,8 +88,10 @@ begin
   FEscape := True;
 end;
 
-procedure TSession.StopAtText(const Text: string);
+procedure TSession.StopAtText(const Text, Answer: string);
 begin
+  if Answer <> '' then
+    FAnswer := TEncoding.UTF8.GetBytes(Answer + #10);
   FStopText := TEncoding.UTF8.GetBytes(Text);
 end;
 
@@ -165,8 +169,10 @@ begin
         FMatched := 0;
       if FMatched = Length(FStopText) then
       begin
-        FStopTextSeen := True;
         FMatched := 0;
+        FStopTextSeen := FAnswer = nil;
+        FMachine.Devices.Receive(FAnswer, Length(FAnswer));
+        FAnswer := nil;
       end;
     end;
 end;
