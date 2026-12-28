@@ -18,6 +18,7 @@ try {
 }
 
 const site = fileURLToPath(new URL("../../site/", import.meta.url));
+export const traffic = { bytes: 0 };
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm" };
 // No headers but the type, as any static server sends
 const server = createServer(async (request, response) => {
@@ -26,6 +27,7 @@ const server = createServer(async (request, response) => {
     if (!path.startsWith("/puy-arm/")) throw new Error("outside");
     const name = normalize(path.slice("/puy-arm/".length) || "index.html");
     const bytes = await readFile(join(site, name));
+    traffic.bytes += bytes.length;
     response.writeHead(200, { "Content-Type": types[extname(name)] ?? "application/octet-stream" });
     response.end(bytes);
   } catch {
@@ -35,7 +37,8 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 export const url = `http://127.0.0.1:${server.address().port}/puy-arm/`;
 
-const browser = await playwright.chromium.launch();
+export const browser = await playwright.chromium.launch();
+export { playwright };
 export const page = await browser.newPage();
 export const problems = [];
 page.on("pageerror", (e) => problems.push(String(e)));

@@ -138,9 +138,12 @@ begin
       TFile.WriteAllBytes(Options.Save, SaveSnapshot(Machine, Session.Tail));
     case Machine.State of
       TMachineState.Rebooting:
+      begin
         // From the kernel, or from the snapshot when there is no kernel
         if Options.Kernel <> '' then
           Options.Resume := '';
+        Options.Type_ := '';
+      end;
       TMachineState.Failed:
       begin
         WriteLn(ErrOutput, 'puy-arm: ', Machine.Failure);

@@ -83,6 +83,7 @@ type
     FControl: Int64;
     FAsid: Int64;
 
+    FBusUsed: Boolean;
     FFaultStatus: Integer;
     FFaultAddress: Int64;
     FFaultIsWrite: Boolean;
@@ -121,6 +122,9 @@ type
     // The decoded instructions of the page of an address: 1024, and what is behind them
     function CodeOf(Address: Int64; PageEnd: Int64): TArray<Int64>;
     function InstructionAt(Address: Int64): Int64;
+
+    // Whether a device was read or written since the last call
+    function TakeBusUsed: Boolean;
 
     // The registers of the CPU that the translation follows
     procedure SetControl(IsEnabled: Boolean; Control: Int64);
@@ -411,6 +415,7 @@ begin
   var At := Place(Address, AccessRead, Physical);
   if At < 0 then
   begin
+    FBusUsed := True;
     if not FBus.Read(Physical, Size, Result) then
       Fail(Address, FaultExternal, AccessRead);
     Exit;
@@ -429,7 +434,8 @@ begin
   begin
     // Nothing is written unless both pages can be
     var Half := Size shr 1;
-    Translate(Address + Size - 1, AccessWrite);
+    Translate(Address, AccessWrite);
+    Translate((Address + Size - 1) and PageMask, AccessWrite);
     StorePart(Address, Value, Half);
     StorePart(Address + Half, Value shr (Half * 8), Half);
     Exit;
@@ -442,6 +448,7 @@ begin
   var At := Place(Address, AccessWrite, Physical);
   if At < 0 then
   begin
+    FBusUsed := True;
     if not FBus.Write(Physical, Size, Value) then
       Fail(Address, FaultExternal, AccessWrite);
     Exit;
@@ -500,6 +507,12 @@ begin
     Fail(Address, FaultExternal, Access);
   Offset := (At shl 3) + (Address and 7);
   Result := 4096 - Integer(Address and 4095);
+end;
+
+function TSystemMemory.TakeBusUsed: Boolean;
+begin
+  Result := FBusUsed;
+  FBusUsed := False;
 end;
 
 { Instructions }

@@ -344,7 +344,8 @@ begin
     OtherExponent := OtherExponent - 73;
     var OtherSign := A and TopBit;
     // The larger one first
-    if (OtherExponent > Exponent) or ((OtherExponent = Exponent) and
+    if (OtherExponent > Exponent) or
+        ((OtherExponent = Exponent) and
         (OtherHigh > High)) then
     begin
       var T := High;

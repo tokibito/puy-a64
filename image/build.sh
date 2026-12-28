@@ -27,6 +27,8 @@ if [ ! -d "$BUILDROOT" ]; then
     tar -xJf "$ARCHIVE" -C build
 fi
 make -C "$BUILDROOT" BR2_EXTERNAL="$ROOT/image" puyarm_defconfig
+# Buildroot does not notice that linux.config changed
+make -C "$BUILDROOT" linux-dirclean
 make -C "$BUILDROOT"
 make -C "$BUILDROOT" legal-info
 OUT=$ROOT/build/release
