@@ -19,10 +19,13 @@ begin
   for var I := 1 to 3 do
   begin
     // As in the goal: the name is found in PATH
-    var Output := TCommand.Create(Emulator).Env(
-      'PATH',
-      TPath.GetFullPath(PuyFolder) + ':' + GetEnvironmentVariable('PATH')
-    ).Args(['puy', 'run', 'tests/programs/hello.pas']).Output(False);
+    var Output := TCommand.Create(Emulator)
+        .Env(
+          'PATH',
+          TPath.GetFullPath(PuyFolder) + ':' + GetEnvironmentVariable('PATH')
+        )
+        .Args(['puy', 'run', 'tests/programs/hello.pas'])
+        .Output(False);
     Assert(Output.Status.Code = 0, Output.StderrText);
     Assert(Output.StdoutText = 'Hello'#10);
     Assert(Output.StderrText = '');

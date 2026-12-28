@@ -1,4 +1,8 @@
 add v.8h, v.8h, v.8h | 4e638441
+addv b, v.16b | 4e31b841
+addv b, v.8b | 0e31b841
+addv h, v.4h | 0e71b841
+addv s, v.4s | 4eb1b841
 cmeq v.2d, v.2d, # | 4ee09841
 cmeq v.2s, v.2s, # | 0ea09841
 cmeq v.2s, v.2s, v.2s | 2ea38c41
@@ -34,6 +38,9 @@ cmtst v.16b, v.16b, v.16b | 4e238c41
 cmtst v.2s, v.2s, v.2s | 0ea38c41
 cmtst v.4s, v.4s, v.4s | 4ea38c41
 cmtst v.8h, v.8h, v.8h | 4e638c41
+dup b, v.b[i] | 5e070441
+dup h, v.h[i] | 5e0e0441
+dup s, v.s[i] | 5e1c0441
 fadd s, s, s | 1e232841
 fcmp s, # | 1e202028
 fcmpe d, # | 1e602038
@@ -136,6 +143,11 @@ ld4 {v.8b-v.8b}, [x] | 0c400361
 ld4 {v.8b-v.8b}, [x], x | 0cda0361
 ld4 {v.8h-v.8h}, [x] | 4c400761
 ld4 {v.8h-v.8h}, [x], x | 4cda0761
+rev64 v.16b, v.16b | 4e200841
+rev64 v.2s, v.2s | 0ea00841
+rev64 v.4h, v.4h | 0e600841
+rev64 v.8b, v.8b | 0e200841
+rev64 v.8h, v.8h | 4e600841
 rorv w, w, w | 1ac32c41
 rorv x, x, x | 9ac32c41
 scvtf d, x | 9e620041
@@ -232,6 +244,8 @@ umaxp v.4h, v.4h, v.4h | 2e63a441
 umaxp v.4s, v.4s, v.4s | 6ea3a441
 umaxp v.8b, v.8b, v.8b | 2e23a441
 umaxp v.8h, v.8h, v.8h | 6e63a441
+umaxv h, v.4h | 2e70a841
+umaxv h, v.8h | 6e70a841
 ushl v.16b, v.16b, v.16b | 6e234441
 ushl v.2s, v.2s, v.2s | 2ea34441
 ushl v.4h, v.4h, v.4h | 2e634441

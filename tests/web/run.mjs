@@ -42,7 +42,7 @@ try {
 
   const links = await page.$$eval("#versions a", (all) => all.map((a) => a.href));
   const texts = links.filter((link) => link.startsWith(url));
-  check(texts.length === 9, `${texts.length} license texts`);
+  check(texts.length === 5, `${texts.length} license texts`);
   for (const link of texts) {
     const size = await page.evaluate(async (l) => (await (await fetch(l)).text()).length, link);
     check(size > 500, `${link} is empty`);

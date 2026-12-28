@@ -9,6 +9,9 @@ unit Arm.Memory;
 interface
 
 uses
+  Puy.Bytes,
+  System.Generics.Collections,
+  System.Math,
   System.SysUtils;
 
 const
@@ -44,6 +47,7 @@ type
     FSegments: TArray<TSegment>;
     FTouched: Integer;
     procedure Touch(Address: Int64);
+    function WholeWords(Address: Int64; Count: Integer): Integer;
   public
     constructor Create;
     // Sets the pages that hold these addresses; Prot is PROT_*
@@ -108,10 +112,10 @@ end;
 procedure TGuestMemory.Map(Address, Size: Int64; Prot: Integer);
 begin
   for var I := Address shr 12 to LastPage(Address, Size) do
-    begin
-      FMarks[I] := Byte(PageMapped or (Prot and 7));
-      FCode[I] := nil;
-    end;
+  begin
+    FMarks[I] := Byte(PageMapped or (Prot and 7));
+    FCode[I] := nil;
+  end;
 end;
 
 procedure TGuestMemory.Unmap(Address, Size: Int64);
@@ -131,10 +135,10 @@ end;
 procedure TGuestMemory.Protect(Address, Size: Int64; Prot: Integer);
 begin
   for var I := Address shr 12 to LastPage(Address, Size) do
-    begin
-      FMarks[I] := Byte((FMarks[I] and not 7) or (Prot and 7));
-      FCode[I] := nil;
-    end;
+  begin
+    FMarks[I] := Byte((FMarks[I] and not 7) or (Prot and 7));
+    FCode[I] := nil;
+  end;
 end;
 
 procedure TGuestMemory.Move(Source, Target, Size: Int64);
@@ -181,26 +185,28 @@ begin
   if (FMarks[Index] and 7) = 0 then
     raise EGuestFault.Create(Format('no memory at 0x%x', [Address]));
   var Words: TArray<Int64> := nil;
-  SetLength(Words, PageSize div 8);
-  var Base := Index shl 12;
   if (FMarks[Index] and PageImage) <> 0 then
+  begin
+    var Base := Index shl 12;
+    var Bytes: TBytes := nil;
+    SetLength(Bytes, PageSize);
     for var S in FSegments do
     begin
-      var First := S.Address;
-      if First < Base then
-        First := Base;
-      var Limit := S.Address + S.FileSize;
-      if Limit > Base + PageSize then
-        Limit := Base + PageSize;
-      var A := First;
-      while A < Limit do
-      begin
-        var At := (A - Base) shr 3;
-        var Shift := (A and 7) shl 3;
-        Words[At] := Words[At] or (Int64(FImage[A - S.Address + S.Offset]) shl Shift);
-        Inc(A);
-      end;
+      var First := Max(S.Address, Base);
+      var Limit := Min(S.Address + S.FileSize, Base + PageSize);
+      if First < Limit then
+        TArray.Copy<Byte>(
+          FImage,
+          Bytes,
+          Integer(First - S.Address + S.Offset),
+          Integer(First - Base),
+          Integer(Limit - First)
+        );
     end;
+    Words := BytesToInt64s(Bytes);
+  end
+  else
+    SetLength(Words, PageSize div 8);
   FPages[Index] := Words;
   Inc(FTouched);
 end;
@@ -306,18 +312,55 @@ begin
   FPages[Page][(Address and 4095) shr 3] := Value;
 end;
 
+// How many of Count bytes at an address are whole words of its page, which then has memory
+function TGuestMemory.WholeWords(Address: Int64; Count: Integer): Integer;
+begin
+  if ((Address and 7) <> 0) or (Count < 8) then
+    Exit(0);
+  Touch(Address);
+  Result := Min(Count, PageSize - Integer(Address and 4095)) shr 3;
+end;
+
 function TGuestMemory.LoadBytes(Address: Int64; Count: Integer): TBytes;
 begin
   Result := nil;
   SetLength(Result, Count);
-  for var I := 0 to Count - 1 do
-    Result[I] := Byte(Load8(Address + I));
+  var I := 0;
+  while I < Count do
+  begin
+    var A := Address + I;
+    var Words := WholeWords(A, Count - I);
+    if Words = 0 then
+    begin
+      Result[I] := Byte(Load8(A));
+      Inc(I);
+    end
+    else
+    begin
+      ArrayToBytes(FPages[A shr 12], Integer(A and 4095) shr 3, Words, Result, I);
+      Inc(I, Words * 8);
+    end;
+  end;
 end;
 
 procedure TGuestMemory.StoreBytes(Address: Int64; const Bytes: TBytes; Count: Integer);
 begin
-  for var I := 0 to Count - 1 do
-    Store8(Address + I, Bytes[I]);
+  var I := 0;
+  while I < Count do
+  begin
+    var A := Address + I;
+    var Words := WholeWords(A, Count - I);
+    if Words = 0 then
+    begin
+      Store8(A, Bytes[I]);
+      Inc(I);
+    end
+    else
+    begin
+      BytesToArray(Bytes, I, FPages[A shr 12], Integer(A and 4095) shr 3, Words);
+      Inc(I, Words * 8);
+    end;
+  end;
 end;
 
 function TGuestMemory.LoadText(Address: Int64): string;

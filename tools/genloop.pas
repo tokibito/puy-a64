@@ -1,9 +1,10 @@
 program GenLoop;
 
-// Writes the instruction loop into src/Arm/Cpu.pas, between its marks, from Loop.tmpl (the bodies) and Loop.weights (how
-// often each operation runs). `case` compiles to one comparison after another (puy-rv, FRICTION.md R-01),
-// so the operation is found by a tree of comparisons that takes few steps for the frequent ones: a
-// Huffman tree, whose leaves are numbered from left to right.
+// Writes the instruction loop into src/Arm/Cpu.pas, between its marks, from Loop.tmpl (the bodies)
+// and Loop.weights (how often each operation runs). `case` compiles to a binary search, which takes
+// as long for a frequent operation as for a rare one (DECISIONS.md D-11), so the operation is found
+// by a tree of comparisons that takes few steps for the frequent ones: a Huffman tree, whose leaves
+// are numbered from left to right.
 //
 //   puy run tools/genloop.pas            writes the loop
 //   puy run tools/genloop.pas --count    writes a loop that also counts the operations
@@ -39,24 +40,35 @@ var
   Names: TArray<string>;
 
 const
-  SlowLines = 'PC := Base + (I shl 2) - 4;'#10'Slow(Op and Low32);'#10'Op := Code[I];'#10'Continue;';
-  RedoLines = 'PC := Base + (I shl 2) - 4;'#10'Slow(FMemory.Load32(PC));'#10'Op := Code[I];'#10'Continue;';
+  SlowLines =
+      'PC := Base + (I shl 2) - 4;'#10'Slow(Op and Low32);'#10'Op := Code[I];'#10'Continue;';
+  RedoLines =
+      'PC := Base + (I shl 2) - 4;'#10'Slow(FMemory.Load32(PC));'#10'Op := Code[I];'#10'Continue;';
   // K + I, the number of instructions, stays the same
   JumpLines = 'var Step := {IMM} - 1;'#10'I := I + Step;'#10'K := K - Step;'#10 +
-    'if (I and -1024 <> 0) or (K + I >= Limit) then'#10'  Break;'#10 + NextLines;
+      'if (I and -1024 <> 0) or (K + I >= Limit) then'#10'  Break;'#10 + NextLines;
 
 function Expand(const Body: string): string;
 begin
-  Result := Body.Replace('{JUMP}', JumpLines).Replace('{SLOW}', SlowLines).Replace('{REDO}', RedoLines).Replace(
-    '{ADDRESS}',
-    'var A := X[{N}] + {IMM};'
-  ).Replace('{WORD}', 'Pages[A shr 12][(A and 4095) shr 3]').Replace('{D}', 'Op and 63').Replace(
-    '{N}',
-    '(Op shr 6) and 63'
-  ).Replace('{M}', '(Op shr 12) and 63').Replace('{IMM}', 'Integer(Op shr 24)').Replace(
-    '{NEXT}',
-    NextLines
-  );
+  Result := Body.Replace('{JUMP}', JumpLines)
+      .Replace('{SLOW}', SlowLines)
+      .Replace('{REDO}', RedoLines)
+      .Replace(
+        '{ADDRESS}',
+        'var A := X[{N}] + {IMM};'
+      )
+      .Replace('{WORD}', 'Pages[A shr 12][(A and 4095) shr 3]')
+      .Replace('{D}', 'Op and 63')
+      .Replace(
+        '{N}',
+        '(Op shr 6) and 63'
+      )
+      .Replace('{M}', '(Op shr 12) and 63')
+      .Replace('{IMM}', 'Integer(Op shr 24)')
+      .Replace(
+        '{NEXT}',
+        NextLines
+      );
 end;
 
 procedure Emit(const Indent, Line: string);

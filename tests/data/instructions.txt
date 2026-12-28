@@ -37,6 +37,7 @@ adds x, x, #, lsl # | b140041f
 adds x, x, w, uxtw | ab2a4129 ab29416b ab3b4108 ab31424b
 adds x, x, x | ab010048 ab1702b4 ab140154 ab0c005f
 adds x, x, x, lsr # | ab48c948 ab48c940 ab490508
+addv h, v.8h | 4e71b842
 adr x, # | 1000008a 10000089 100000aa 100000ab
 adrp x, # | b0001b70 f0005d68 f0001bf4 b0002728
 and v.16b, v.16b, v.16b | 4e261ce7 4e261e10 4e261c84 4e261ca5
@@ -212,6 +213,7 @@ csneg x, x, x, ne | da881509 da8a154c
 csneg x, x, x, pl | da89552c da885501
 dmb ish | d5033bbf
 dmb ishld | d50339bf
+dup d, v.d[i] | 5e180401
 dup v.16b, w | 4e010c20 4e010d02 4e010d61 4e010d23
 dup v.2d, v.d[i] | 4e080401 4e180403
 dup v.2d, x | 4e080d00 4e080c00 4e080c22 4e080e60
@@ -219,6 +221,7 @@ dup v.2s, w | 0e040d20 0e040d40 0e040d00 0e040e60
 dup v.4h, w | 0e020d00 0e020d60 0e020d20 0e020d40
 dup v.4s, w | 4e040c00 4e040d60 4e040e60 4e040f60
 dup v.8b, w | 0e010d00 0e010d01 0e010d28 0e010d48
+dup v.8h, w | 4e020d40
 eor v.16b, v.16b, v.16b | 6e211c00 6e231c41 6e221c21 6e241c62
 eor v.8b, v.8b, v.8b | 2e201c20 2e231c83
 eor w, w, # | 52000129 52000108 5200014a 5200016b
@@ -418,6 +421,7 @@ rev w, w | 5ac00929 5ac0094a 5ac0096b 5ac0098c
 rev x, x | dac00f48 dac00c84 dac00cc6 dac00c42
 rev32 v.16b, v.16b | 6e200884 6e2008a5 6e2008c6 6e2008e7
 rev32 v.8b, v.8b | 2e200803 2e200822
+rev64 v.4s, v.4s | 4ea00800 4ea00821
 sbc x, x, x | da0903e8 da0b018e da1f0210 da080161
 sbcs x, x, x | fa0b03ff fa08017f fa0d017f fa0a011f
 sbfm w, w, #, # | 13017e94 13001c42 13001c17 13001d2b

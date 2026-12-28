@@ -9,6 +9,7 @@ mkdir -p build/tests
 CC="aarch64-linux-gnu-gcc -static -march=armv8-a -mno-outline-atomics"
 BARE="-nostdlib -ffreestanding -fno-builtin -fno-stack-protector"
 $CC -O2 -o build/tests/hello tests/programs/hello.c
+$CC -O2 -o build/tests/stat tests/programs/stat.c
 $CC -O1 $BARE -o build/tests/compute tests/programs/compute.c
 $CC -O2 $BARE -o build/tests/threads tests/programs/threads.c
 $CC -O2 $BARE -o build/tests/files tests/programs/files.c

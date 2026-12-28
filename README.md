@@ -14,10 +14,10 @@ Hello
 
 ## 使い方
 
-Puy 0.3.0 が要る。
+Puy 0.4.0 が要る。`puy.lock` に書いた版で動くので、もっと新しい Puy が入っていてもよい(0.4.0 が自動で取得される)。
 
 ```
-curl -fsSL https://github.com/puy-lang/puy/releases/download/v0.3.0/install.sh | PUY_VERSION=0.3.0 sh
+curl -fsSL https://github.com/puy-lang/puy/releases/download/v0.4.0/install.sh | PUY_VERSION=0.4.0 sh
 export PATH="$HOME/.puy/bin:$PATH"
 puy build
 scripts/fetch-puy.sh                               # arm64 版の puy を build/puy-arm64/ に取得
@@ -69,7 +69,7 @@ qemu は比較の相手にだけ使う。命令のテストは、`tests/data/` �
 ない。`.github/workflows/release.yml` がテストし、実行ファイルとサイトの zip をそのリリースに添付して、Pages にデプロイする。
 サイトで動かす arm64 版の `puy` は、Puy の公式リリースから取得し、SHA-256 を確かめる。
 
-大きいファイルは Releases だけに置く。Actions の artifact は、Pages が必要とするサイト一式(約 10 MB)だけで、
+大きいファイルは Releases だけに置く。Actions の artifact は、Pages が必要とするサイト一式(約 11 MB)だけで、
 保持期間は 1 日、デプロイの後にすぐ消す。
 
 `site/` は相対パスだけの静的ファイルなので、ほかの静的サーバーに置いても動く。
@@ -80,12 +80,11 @@ puy-arm は MIT(`LICENSE`)。リポジトリに `puy` の実行ファイルは�
 
 | 配布物 | 入っているもの | 表示 |
 | --- | --- | --- |
-| 実行ファイルの zip | Puy の実行環境 | zip の `puy/` |
+| 実行ファイルの zip | Puy の実行環境 | zip の `THIRD-PARTY-LICENSES.txt` |
 | サイト | Puy の実行環境(Web 用)と、公式リリースの arm64 Linux 版 `puy`(Zstandard で圧縮しただけのもの) | `licenses/`。ページからリンクする |
 
-- Puy は MIT。含まれる第三者のものの表示は、同じ版の公式アーカイブの `NOTICE` と `THIRD-PARTY-NOTICES` を写す
-- その表示に項目のない C の標準ライブラリ(musl)と Rust の標準ライブラリの分は、`licenses/puy-libraries.txt` に
-  まとめ、一緒に入れる
+- Puy は MIT。実行環境に含まれる第三者のものの表示は、`puy licenses --with-text --include-toolchain` で書き出す。
+  arm64 版の `puy` の表示は、公式アーカイブの `NOTICE` と `THIRD-PARTY-NOTICES` を写す
 - qemu と gcc はテストで使うだけで、配布しない
 
 | 文書 | 内容 |

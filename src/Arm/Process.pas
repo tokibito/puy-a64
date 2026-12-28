@@ -79,14 +79,16 @@ type
     function Seek(Descriptor, Offset, Origin: Int64): Int64;
     function MakePipe(Address, Flags: Int64): Int64;
     function ListEntries(Descriptor, Address, Count: Int64): Int64;
-    procedure StoreStat(Address, Mode, Size, Nanos, Number: Int64);
-    function StatPath(const Path: string; Address: Int64): Int64;
+    procedure StoreStat(Address, Mode, Number: Int64; const Info: TFileSystemInfo);
+    function NumberOf(const Path: string; const Info: TFileSystemInfo): Int64;
+    function StatPath(const Path: string; Address: Int64; FollowLink: Boolean): Int64;
     function StatFile(Descriptor, Address: Int64): Int64;
     function MakeDirectory(const Path: string): Int64;
     function Rename(const Source, Target: string): Int64;
     function SetTimes(const Path: string; Times: Int64): Int64;
     function ReadLink(const Path: string; Address, Count: Int64): Int64;
     function WorkingDirectory(Address, Size: Int64): Int64;
+    function IsTerminal(F: TOpenFile): Boolean;
     function Control(Descriptor, Command, Argument: Int64): Int64;
     function FileControl(Descriptor, Command, Argument: Int64): Int64;
     function Poll(Address, Count, Timeout: Int64): Int64;
@@ -134,6 +136,7 @@ const
   AtFdCwd = -100;
 
   ENOENT = 2;
+  ESRCH = 3;
   EBADF = 9;
   EAGAIN = 11;
   ENOMEM = 12;
@@ -149,6 +152,8 @@ const
   ERANGE = 34;
   ENOSYS = 38;
   ETIMEDOUT = 110;
+  // The line discipline and c_cc of struct termios: Ctrl+C, Ctrl+\, DEL, Ctrl+U, Ctrl+D and so on
+  TerminalKeys: TBytes = [0, 3, 28, 127, 21, 4, 0, 1, 0, 17, 19, 26, 0, 18, 15, 23, 22, 0, 0, 0];
 
 constructor TGuestProcess.Create(
   Files: TGuestFiles;
@@ -681,8 +686,7 @@ begin
     end;
     if Count > P.Available then
       Count := P.Available;
-    for var I := 0 to Integer(Count) - 1 do
-      FMemory.Store8(Address + I, P.Data[P.Head + I]);
+    FMemory.StoreBytes(Address, Copy(P.Data, P.Head, Integer(Count)), Integer(Count));
     P.Head := P.Head + Integer(Count);
     Exit(Count);
   end;
@@ -780,6 +784,25 @@ begin
   Result := 0;
 end;
 
+// The kind of a file as in st_mode, shifted by 12 bits; a directory entry has the same
+function KindBits(Kind: TFileKind): Integer;
+begin
+  case Kind of
+    TFileKind.fkFile: Result := 8;
+    TFileKind.fkDirectory: Result := 4;
+    TFileKind.fkSymLink: Result := 10;
+  else
+    Result := 2; // a device: Puy does not tell it from a socket or a named pipe
+  end;
+end;
+
+function TGuestProcess.NumberOf(const Path: string; const Info: TFileSystemInfo): Int64;
+begin
+  if Info.HasIdentity then
+    Exit(Int64(Info.Inode));
+  Result := PathNumber(FHost.Resolve(Path));
+end;
+
 function TGuestProcess.ListEntries(Descriptor, Address, Count: Int64): Int64;
 begin
   var F := FileAt(Descriptor);
@@ -800,12 +823,23 @@ begin
       Exit;
     end;
     var Path := TPath.Combine(F.Path, Name);
-    var Kind := 8; // DT_REG
-    if FHost.IsDirectory(Path) then
-      Kind := 4; // DT_DIR
+    var Kind := 0; // DT_UNKNOWN
+    var Number := PathNumber(FHost.Resolve(Path));
+    try
+      // The directory itself may have been opened through a link
+      var Info := FHost.GetInfo(Path, (Name = '.') or (Name = '..'));
+      if Info.Kind <> TFileKind.fkOther then
+        Kind := KindBits(Info.Kind);
+      Number := NumberOf(Path, Info);
+    except
+      on EInOutError do
+      begin
+        // It is gone since the directory was opened
+      end;
+    end;
     Inc(F.Position);
     var At := Address + Result;
-    FMemory.Store64(At, PathNumber(Path));
+    FMemory.Store64(At, Number);
     FMemory.Store64(At + 8, F.Position);
     FMemory.Store16(At + 16, Size);
     FMemory.Store8(At + 18, Kind);
@@ -815,44 +849,68 @@ begin
   end;
 end;
 
-procedure TGuestProcess.StoreStat(Address, Mode, Size, Nanos, Number: Int64);
+procedure TGuestProcess.StoreStat(Address, Mode, Number: Int64; const Info: TFileSystemInfo);
 begin
   for var I := 0 to 15 do
     FMemory.Store64(Address + I * 8, 0);
-  var User := GetCurrentUser;
+  var Written := Info.Modified;
+  var Times: TArray<Int64> := [Written, Written, Written]; // st_atim, st_mtim, st_ctim
+  if Info.HasAccessed then
+    Times[0] := Info.Accessed;
+  if Info.HasStatusChanged then
+    Times[2] := Info.StatusChanged;
   FMemory.Store64(Address, 1); // st_dev
   FMemory.Store64(Address + 8, Number); // st_ino
   FMemory.Store32(Address + 16, Mode);
   FMemory.Store32(Address + 20, 1); // st_nlink
-  FMemory.Store32(Address + 24, User.UserId);
-  FMemory.Store32(Address + 28, User.GroupId);
-  FMemory.Store64(Address + 48, Size);
+  if Info.HasIdentity then
+  begin
+    FMemory.Store64(Address, Int64(Info.Device));
+    FMemory.Store32(Address + 20, Int64(Info.LinkCount));
+  end;
+  if Info.HasOwner then
+  begin
+    FMemory.Store32(Address + 24, Info.UserId);
+    FMemory.Store32(Address + 28, Info.GroupId);
+  end
+  else
+  begin
+    var User := GetCurrentUser;
+    FMemory.Store32(Address + 24, User.UserId);
+    FMemory.Store32(Address + 28, User.GroupId);
+  end;
+  FMemory.Store64(Address + 48, Info.Size);
   FMemory.Store32(Address + 56, PageSize); // st_blksize
-  FMemory.Store64(Address + 64, (Size + 511) shr 9); // st_blocks
+  FMemory.Store64(Address + 64, (Info.Size + 511) shr 9); // st_blocks
   for var I := 0 to 2 do
   begin
-    // st_atim, st_mtim, st_ctim
-    FMemory.Store64(Address + 72 + I * 16, Nanos div 1000000000);
-    FMemory.Store64(Address + 80 + I * 16, Nanos mod 1000000000);
+    FMemory.Store64(Address + 72 + I * 16, Times[I] div 1000000000);
+    FMemory.Store64(Address + 80 + I * 16, Times[I] mod 1000000000);
   end;
 end;
 
-function TGuestProcess.StatPath(const Path: string; Address: Int64): Int64;
+function TGuestProcess.StatPath(const Path: string; Address: Int64; FollowLink: Boolean): Int64;
 begin
-  if not FHost.Exists(Path) then
-    Exit(-ENOENT);
+  var Info: TFileSystemInfo;
   try
-    var Nanos := FHost.GetTime(Path);
-    if FHost.IsDirectory(Path) then
-      StoreStat(Address, $41ED, PageSize, Nanos, PathNumber(Path)) // S_IFDIR, 0755
-    else
-      StoreStat(Address, $81A4, FHost.GetSize(Path), Nanos, PathNumber(Path)); // S_IFREG, 0644
+    Info := FHost.GetInfo(Path, FollowLink);
   except
-    on E: EGuestFault do
-      raise;
     on Exception do
-      Exit(-EACCES);
+    begin
+      if FHost.Exists(Path) then
+        Exit(-EACCES);
+      Exit(-ENOENT);
+    end;
   end;
+  var Mode := 0;
+  if Info.HasPermissions then
+    for var P in Info.Permissions do
+      Mode := Mode or (1 shl Ord(P))
+  else if Info.Kind = TFileKind.fkDirectory then
+    Mode := $1ED // 0755
+  else
+    Mode := $1A4; // 0644
+  StoreStat(Address, (KindBits(Info.Kind) shl 12) or Mode, NumberOf(Path, Info), Info);
   Result := 0;
 end;
 
@@ -862,8 +920,11 @@ begin
   if F = nil then
     Exit(-EBADF);
   if (F.Kind = TGuestFileKind.Host) or (F.Kind = TGuestFileKind.Directory) then
-    Exit(StatPath(F.Path, Address));
-  StoreStat(Address, $1180, 0, 0, Descriptor + 1); // S_IFIFO, 0600
+    Exit(StatPath(F.Path, Address, True));
+  var Mode := $1180; // S_IFIFO, 0600
+  if IsTerminal(F) then
+    Mode := $2190; // S_IFCHR, 0620
+  StoreStat(Address, Mode, Descriptor + 1, Default(TFileSystemInfo));
   Result := 0;
 end;
 
@@ -929,16 +990,24 @@ end;
 
 function TGuestProcess.ReadLink(const Path: string; Address, Count: Int64): Int64;
 begin
+  // PathAt has already put the program in the place of /proc/self/exe
+  var Target := FPath;
   if Path <> FPath then
   begin
-    // PathAt has already put the program in the place of /proc/self/exe
-    if not FHost.Exists(Path) then
+    if not FHost.IsLink(Path) then
+    begin
+      if FHost.Exists(Path) then
+        Exit(-EINVAL);
       Exit(-ENOENT);
-    if FHost.IsLink(Path) then
-      Unsupported('readlink of ' + Path);
-    Exit(-EINVAL);
+    end;
+    try
+      Target := FHost.ReadLink(Path);
+    except
+      on EInOutError do
+        Exit(-EACCES);
+    end;
   end;
-  var Bytes := TEncoding.UTF8.GetBytes(FPath);
+  var Bytes := TEncoding.UTF8.GetBytes(Target);
   if Count > Length(Bytes) then
     Count := Length(Bytes);
   FMemory.StoreBytes(Address, Bytes, Integer(Count));
@@ -955,13 +1024,57 @@ begin
   Result := Length(Bytes) + 1;
 end;
 
+function TGuestProcess.IsTerminal(F: TOpenFile): Boolean;
+begin
+  case F.Kind of
+    TGuestFileKind.Input: Result := TConsole.IsTerminal(TStandardStream.Input);
+    TGuestFileKind.Output: Result := TConsole.IsTerminal(TStandardStream.Output);
+    TGuestFileKind.Error: Result := TConsole.IsTerminal(TStandardStream.Error);
+  else
+    Result := False;
+  end;
+end;
+
 function TGuestProcess.Control(Descriptor, Command, Argument: Int64): Int64;
 begin
   var F := FileAt(Descriptor);
   if F = nil then
     Exit(-EBADF);
-  if (Command = $5413) or (Command = $5401) then
-    Exit(-ENOTTY); // TIOCGWINSZ, TCGETS: never a terminal
+  if (Command = $5413) or (Command = $5401) or (Command = $540F) then
+  begin
+    if not IsTerminal(F) then
+      Exit(-ENOTTY);
+    if Command = $5413 then
+    begin
+      // TIOCGWINSZ
+      var Size := Default(TConsoleSize);
+      try
+        Size := TConsole.Size;
+      except
+        on ENotSupportedException do
+        begin
+          // The terminal has no size: Linux gives 0 x 0
+        end;
+      end;
+      FMemory.Store16(Argument, Size.Rows);
+      FMemory.Store16(Argument + 2, Size.Columns);
+      FMemory.Store32(Argument + 4, 0);
+      Exit(0);
+    end;
+    if Command = $540F then
+    begin
+      // TIOCGPGRP: the guest is in the foreground
+      FMemory.Store32(Argument, FId);
+      Exit(0);
+    end;
+    // TCGETS: a terminal that nobody has changed, as Puy does not tell the settings
+    FMemory.Store32(Argument, $4500); // ICRNL, IXON, IUTF8
+    FMemory.Store32(Argument + 4, 5); // OPOST, ONLCR
+    FMemory.Store32(Argument + 8, $BF); // 38400 baud, CS8, CREAD
+    FMemory.Store32(Argument + 12, $8A3B); // ISIG, ICANON, ECHO and its kinds, IEXTEN
+    FMemory.StoreBytes(Argument + 16, TerminalKeys, Length(TerminalKeys));
+    Exit(0);
+  end;
   if Command <> $5421 then
     Unsupported(Format('ioctl 0x%x', [Command]));
   // FIONBIO
@@ -1073,7 +1186,7 @@ begin
         Exit(StatFile(A, C));
       Result := PathAt(A, B, Path);
       if Result = 0 then
-        Result := StatPath(Path, C);
+        Result := StatPath(Path, C, (D and $100) = 0);
     end;
     80: Result := StatFile(A, B);
     17: Result := WorkingDirectory(A, B);
@@ -1132,13 +1245,22 @@ begin
       FThread.ClearTid := A;
       Result := FThread.Id;
     end;
+    155:
+    begin
+      // getpgid: the guest is the first of its group, and knows no other process
+      if (A <> 0) and (A <> FId) then
+        Exit(-ESRCH);
+      Result := FId;
+    end;
     172: Result := FId;
     178: Result := FThread.Id;
     134: Result := SignalAction(A, B, C);
     135: Result := SignalMask(A, B, C);
     132: Result := AltStack(A, B);
     167:
-      if A <> 15 then // PR_SET_NAME
+      if A = 2 then
+        FMemory.Store32(B, 0) // PR_GET_PDEATHSIG: none
+      else if A <> 15 then // PR_SET_NAME
         Unsupported(Format('prctl %d', [A]));
     123:
     begin

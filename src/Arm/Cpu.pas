@@ -10,7 +10,6 @@ interface
 
 uses
   Arm.Memory,
-  System.Classes,
   System.SysUtils;
 
 const
@@ -29,7 +28,6 @@ type
     // The result of a vector instruction before it goes to a register
     FLow: Int64;
     FHigh: Int64;
-    FBits: TMemoryStream;
     procedure Undefined(W: Int64);
     function Condition(Code: Integer): Boolean;
     function AddFlags(A, B: Int64; Carry: Integer; Wide: Boolean): Int64;
@@ -69,8 +67,6 @@ type
     procedure PutFloat(R: Integer; Bits: Int64; IsDouble: Boolean);
     function Arithmetic(Op: Integer; A, B: Int64): Int64;
     procedure Compare(A, B: Int64);
-    function ToDouble(Bits: Int64): Double;
-    function FromDouble(const Value: Double): Int64;
   public
     X: TArray<Int64>;
     VLow: TArray<Int64>;
@@ -112,14 +108,6 @@ begin
   Result := (Int64(1) shl Count) - 1;
 end;
 
-// The arithmetic right shift (FRICTION.md of puy-rv, R-05)
-function Sar(Value: Int64; Count: Integer): Int64;
-begin
-  if Value >= 0 then
-    Exit(Value shr Count);
-  Result := not ((not Value) shr Count);
-end;
-
 function SignExtend(Value: Int64; Bits: Integer): Int64;
 begin
   if Bits >= 64 then
@@ -150,8 +138,8 @@ begin
   if Kind = 2 then
   begin
     if Wide then
-      Exit(Sar(Value, Count));
-    Exit(Sar(SignExtend(Value, 32), Count) and Low32);
+      Exit(Value.ShiftRightArithmetic(Count));
+    Exit(SignExtend(Value, 32).ShiftRightArithmetic(Count) and Low32);
   end;
   if Wide then
     Exit(RotateRight(Value, Count, 64));
@@ -182,17 +170,6 @@ begin
   Result := 0;
   for var I := 0 to 7 do
     Result := Result or (((Value shr (I * 8)) and 255) shl ((I * 8) xor (Bits - 8)));
-end;
-
-function MultiplyHigh(A, B: Int64): Int64;
-begin
-  var A0 := A and Low32;
-  var A1 := A shr 32;
-  var B0 := B and Low32;
-  var B1 := B shr 32;
-  var Middle := A1 * B0 + ((A0 * B0) shr 32);
-  var Middle2 := A0 * B1 + (Middle and Low32);
-  Result := A1 * B1 + (Middle shr 32) + (Middle2 shr 32);
 end;
 
 // The mask of a logical immediate; False: the encoding is reserved
@@ -228,7 +205,6 @@ constructor TCpu.Create(AMemory: TGuestMemory);
 begin
   inherited Create;
   FMemory := AMemory;
-  FBits := TMemoryStream.Create;
   SetLength(X, 34);
   SetLength(VLow, 32);
   SetLength(VHigh, 32);
@@ -2147,14 +2123,10 @@ begin
     else if ((Group = 14) or (Group = 10)) and Wide then
     begin
       // UMULH, SMULH
-      R := MultiplyHigh(A, B);
-      if Group = 10 then
-      begin
-        if A < 0 then
-          R := R - B;
-        if B < 0 then
-          R := R - A;
-      end;
+      if Group = 14 then
+        R := Int64(UInt64.MultiplyHigh(UInt64(A), UInt64(B)))
+      else
+        R := Int64.MultiplyHigh(A, B);
       if Rd <> 31 then
         X[Rd] := R;
       Exit;
@@ -2886,17 +2858,19 @@ begin
   var Lanes := (8 shl Quad) shr Size;
   if (W and $3E0000) = $300000 then
   begin
-    // UMAXV
-    if (Op <> $2A) or (Size = 3) or (Lanes < 4) then
+    // UMAXV, ADDV
+    if ((Op <> $2A) and (Op <> $1B)) or (Size = 3) or (Lanes < 4) then
       Undefined(W);
-    var Best: Int64 := 0;
+    var All: Int64 := 0;
     for var I := 0 to Lanes - 1 do
     begin
       var V := Lane(Rn, Size, I);
-      if V > Best then
-        Best := V;
+      if Op = $1B then
+        All := All + V
+      else if V > All then
+        All := V;
     end;
-    FLow := Best;
+    SetLane(Size, 0, All);
     Finish(Rd, 0);
     Exit;
   end;
@@ -2915,7 +2889,14 @@ begin
     Finish(Rd, Quad);
     Exit;
   end;
-  if (Op = $20) and (Size < 2) then
+  if (Op = 0) and (Size < 3) then
+  begin
+    // REV64
+    var Flip := (8 shr Size) - 1;
+    for var I := 0 to Lanes - 1 do
+      SetLane(Size, I xor Flip, Lane(Rn, Size, I));
+  end
+  else if (Op = $20) and (Size < 2) then
   begin
     // REV32
     var Flip := (4 shr Size) - 1;
@@ -3219,24 +3200,6 @@ begin
   Finish(Rd, Quad);
 end;
 
-function TCpu.ToDouble(Bits: Int64): Double;
-begin
-  FBits.Position := 0;
-  FBits.WriteData(Bits);
-  FBits.Position := 0;
-  Result := 0;
-  FBits.ReadData(Result);
-end;
-
-function TCpu.FromDouble(const Value: Double): Int64;
-begin
-  FBits.Position := 0;
-  FBits.WriteData(Value);
-  FBits.Position := 0;
-  Result := 0;
-  FBits.ReadData(Result);
-end;
-
 const
   QuietBit = $8000000000000;
   Infinity_ = $7FF0000000000000;
@@ -3246,6 +3209,16 @@ const
 function IsNanBits(Bits: Int64): Boolean;
 begin
   Result := (Bits and Magnitude) > Infinity_;
+end;
+
+function ToDouble(Bits: Int64): Double;
+begin
+  Result := Double.FromBits(UInt64(Bits));
+end;
+
+function FromDouble(const Value: Double): Int64;
+begin
+  Result := Int64(Value.ToBits);
 end;
 
 // A register as the bits of a double (exact; a NaN keeps its payload and does not get quiet)
@@ -3447,6 +3420,18 @@ begin
   begin
     // ADDP (scalar)
     VLow[Rd] := VLow[Rn] + VHigh[Rn];
+    VHigh[Rd] := 0;
+    Exit;
+  end;
+  if (W and $FFE0FC00) = $5E000400 then
+  begin
+    // DUP (element, scalar)
+    var Size := 0;
+    while (Size < 4) and (((Rm shr Size) and 1) = 0) do
+      Inc(Size);
+    if Size = 4 then
+      Undefined(W);
+    VLow[Rd] := Lane(Rn, Size, Rm shr (Size + 1));
     VHigh[Rd] := 0;
     Exit;
   end;

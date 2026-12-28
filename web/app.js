@@ -110,4 +110,4 @@ $("stop").addEventListener("click", () => finish("止めました"));
 
 // Only now does the button do something
 $("run").disabled = false;
-$("status").textContent = "「実行」を押すと、約 10 MB を読み込んで始めます。";
+$("status").textContent = "「実行」を押すと、約 11 MB を読み込んで始めます。";
