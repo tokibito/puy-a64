@@ -1,8 +1,18 @@
 add v.8h, v.8h, v.8h | 4e638441
+add x, x, w, sxtb # | 8b218801
+addp v.16b, v.16b, v.16b | 4e23bc41
+addp v.2d, v.2d, v.2d | 4ee3bc41
+addp v.2s, v.2s, v.2s | 0ea3bc41
+addp v.4h, v.4h, v.4h | 0e63bc41
+addp v.4s, v.4s, v.4s | 4ea3bc41
+addp v.8b, v.8b, v.8b | 0e23bc41
+addp v.8h, v.8h, v.8h | 4e63bc41
 addv b, v.16b | 4e31b841
 addv b, v.8b | 0e31b841
 addv h, v.4h | 0e71b841
 addv s, v.4s | 4eb1b841
+bic v.8h, # | 6f079604
+bic v.8h, #, lsl # | 6f00b5e2
 cmeq v.2d, v.2d, # | 4ee09841
 cmeq v.2s, v.2s, # | 0ea09841
 cmeq v.2s, v.2s, v.2s | 2ea38c41
@@ -38,6 +48,7 @@ cmtst v.16b, v.16b, v.16b | 4e238c41
 cmtst v.2s, v.2s, v.2s | 0ea38c41
 cmtst v.4s, v.4s, v.4s | 4ea38c41
 cmtst v.8h, v.8h, v.8h | 4e638c41
+csel x, x, x, ge | 9a9fa002
 dup b, v.b[i] | 5e070441
 dup h, v.h[i] | 5e0e0441
 dup s, v.s[i] | 5e1c0441
@@ -74,6 +85,7 @@ fsqrt s, s | 1e21c041
 fsub s, s, s | 1e233841
 ld1 {v.16b-v.16b}, [x] | 4c40a361 4c406361 4c402361
 ld1 {v.16b-v.16b}, [x], x | 4cdaa361 4cda6361 4cda2361
+ld1 {v.16b}, [x], # | 4cdf7041
 ld1 {v.16b}, [x], x | 4cda7361
 ld1 {v.2d-v.2d}, [x], x | 4cdaaf61 4cda6f61 4cda2f61
 ld1 {v.2d}, [x] | 4c407f61
@@ -143,6 +155,7 @@ ld4 {v.8b-v.8b}, [x] | 0c400361
 ld4 {v.8b-v.8b}, [x], x | 0cda0361
 ld4 {v.8h-v.8h}, [x] | 4c400761
 ld4 {v.8h-v.8h}, [x], x | 4cda0761
+ldp q, q, [x, #]! | adc10821
 rev64 v.16b, v.16b | 4e200841
 rev64 v.2s, v.2s | 0ea00841
 rev64 v.4h, v.4h | 0e600841
@@ -233,6 +246,7 @@ sub v.4h, v.4h, v.4h | 2e638441
 sub v.4s, v.4s, v.4s | 6ea38441
 sub v.8b, v.8b, v.8b | 2e238441
 sub v.8h, v.8h, v.8h | 6e638441
+subs x, x, w, uxtb | eb21029f
 ucvtf d, w | 1e630041
 umax v.16b, v.16b, v.16b | 6e236441
 umax v.2s, v.2s, v.2s | 2ea36441
@@ -246,6 +260,12 @@ umaxp v.8b, v.8b, v.8b | 2e23a441
 umaxp v.8h, v.8h, v.8h | 6e63a441
 umaxv h, v.4h | 2e70a841
 umaxv h, v.8h | 6e70a841
+uminp v.16b, v.16b, v.16b | 6e23ac41
+uminp v.2s, v.2s, v.2s | 2ea3ac41
+uminp v.4h, v.4h, v.4h | 2e63ac41
+uminp v.4s, v.4s, v.4s | 6ea3ac41
+uminp v.8b, v.8b, v.8b | 2e23ac41
+uminp v.8h, v.8h, v.8h | 6e63ac41
 ushl v.16b, v.16b, v.16b | 6e234441
 ushl v.2s, v.2s, v.2s | 2ea34441
 ushl v.4h, v.4h, v.4h | 2e634441

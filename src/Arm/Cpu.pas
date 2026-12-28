@@ -2742,9 +2742,9 @@ begin
   end;
   if (Size = 3) and (Quad = 0) then
     Undefined(W);
-  if (Op = 20) and U and (Size < 3) then
+  if (((Op = 20) or (Op = 21)) and U and (Size < 3)) or ((Op = 23) and not U) then
   begin
-    // UMAXP: the pairs of Vn, then those of Vm
+    // UMAXP, UMINP, ADDP: the pairs of Vn, then those of Vm
     FLow := 0;
     FHigh := 0;
     var Half := ((8 shl Quad) shr Size) div 2;
@@ -2755,7 +2755,9 @@ begin
         R := Rm;
       var A := Lane(R, Size, (I mod Half) * 2);
       var B := Lane(R, Size, (I mod Half) * 2 + 1);
-      if B > A then
+      if Op = 23 then
+        A := A + B
+      else if (B > A) = (Op = 20) then
         A := B;
       SetLane(Size, I, A);
     end;
