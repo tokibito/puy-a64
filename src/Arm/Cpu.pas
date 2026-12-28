@@ -4528,7 +4528,6 @@ begin
   end
   else
   begin
-    V := 0;
     begin
       Rare(W);
       Exit;

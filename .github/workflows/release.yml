@@ -1,12 +1,13 @@
 name: Release
 
 # Runs when a release is published: it tests, attaches the executables and the site to that
-# release, and deploys the site to GitHub Pages. No file has to be attached by hand: the arm64
-# `puy` that the site runs comes from the official release of Puy (scripts/fetch-puy.sh checks its
-# SHA-256).
+# release, and deploys the site to GitHub Pages. The image of Linux comes from the release that
+# image/RELEASE names, which holds everything image/build.sh makes: the image, its license texts and
+# its source code (README.md). The arm64 `puy` that the other page runs comes from the official
+# release of Puy (scripts/fetch-puy.sh checks its SHA-256).
 #
 # Big files go to the release, not to artifacts. Pages takes its files as an artifact, though: it
-# holds the site alone (about 11 MB) and is deleted as soon as the site is deployed.
+# holds the site alone (about 45 MB) and is deleted as soon as the site is deployed.
 
 on:
   release:
@@ -38,10 +39,23 @@ jobs:
         run: |
           curl -fsSL "https://github.com/puy-lang/puy/releases/download/v${PUY_VERSION}/install.sh" | sh
           echo "$HOME/.puy/bin" >> "$GITHUB_PATH"
+      - name: Fetch the image from its release
+        # The image is under the GPL: nothing is published unless its source code, the one listed
+        # with it in SHA256SUMS, is in that release
+        run: |
+          from="$(cat image/RELEASE)"
+          gh release download "$from" --dir images --pattern 'linux*' --pattern SHA256SUMS
+          cd images
+          for file in linux.Image linux.Image.json linux.Image.licenses.txt linux-sources.tar; do
+            grep -q " $file\$" SHA256SUMS
+          done
+          sha256sum -c SHA256SUMS
+          rm linux-sources.tar
+          echo "SOURCES=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$from/linux-sources.tar" >> "$GITHUB_ENV"
       - name: Test natively
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-user-static gcc-aarch64-linux-gnu
+          sudo apt-get install -y qemu-user-static qemu-system-arm gcc-aarch64-linux-gnu
           puy build
           scripts/build-tests.sh
           puy test --timeout 300
@@ -51,7 +65,9 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/web" playwright
           "$RUNNER_TEMP/web/node_modules/.bin/playwright" install --with-deps --only-shell chromium
-          NODE_PATH="$RUNNER_TEMP/web/node_modules" node tests/web/run.mjs
+          for test in run linux mobile; do
+            NODE_PATH="$RUNNER_TEMP/web/node_modules" node "tests/web/$test.mjs"
+          done
       - name: Attach to the release
         run: |
           mkdir -p dist/zip
