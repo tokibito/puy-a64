@@ -114,6 +114,8 @@ try {
   await expect("# ");
   check((await command("cat /tmp/note")).includes("written in vi"), "vi did not write the file");
   console.log("Ctrl+C, Tab and vi work");
+  const complaints = await command("dmesg | grep -cE 'panic|Oops|BUG:|WARNING:|Call trace'");
+  check(/^0\r?$/m.test(complaints), `the kernel complains: ${await command("dmesg | tail -n 40")}`);
 
   // From the start
   seen = 0;

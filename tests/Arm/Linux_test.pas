@@ -26,6 +26,13 @@ begin
     raise Exception.Create(Result + ' is missing: see README.md');
 end;
 
+// What the kernel writes when something is wrong with it
+procedure ExpectHealthyKernel(const Text: string);
+begin
+  for var Bad in ['Kernel panic', 'Oops', 'BUG:', 'WARNING:', 'Call trace', 'Unable to handle'] do
+    Assert(not Text.Contains(Bad), Bad + ' is in: ' + Text);
+end;
+
 // Boots, types a line at the first prompt, and gives all that came up to the next one
 function BootAndType(const Line: string; const More: array of string): string;
 begin
@@ -35,6 +42,7 @@ begin
   var Output := RunEmulator(Args);
   Result := Output.StdoutText;
   Assert(Output.Status.Code = 0, Result + Output.StderrText);
+  ExpectHealthyKernel(Result);
 end;
 
 procedure Expect(const Text: string; const Parts: TArray<string>);
@@ -75,6 +83,20 @@ begin
 end;
 
 [Test]
+procedure EditsWithVi;
+begin
+  // The commands of vi as arguments; tests/web/linux.mjs types into it
+  Expect(
+    BootAndType(
+      'printf "program N;\nbegin\n  WriteLn(42);\nend.\n" > n.pas; ' +
+          'vi -c "%s/42/43/" -c wq n.pas; puy run n.pas; echo "log: $(dmesg | wc -l)"; dmesg',
+      []
+    ),
+    ['43'#13#10, 'log: ']
+  );
+end;
+
+[Test]
 procedure GoesOnFromASnapshot;
 begin
   const Snapshot = 'build/tests/snapshot.zst';
@@ -85,6 +107,7 @@ begin
       .Input('echo $X; puy run hello.pas; poweroff'#10)
       .Output(False);
   Assert(Output.Status.Code = 0, Output.StderrText);
+  ExpectHealthyKernel(Output.StdoutText);
   Expect(Output.StdoutText, [#10'kept'#13#10, #10'Hello'#13#10, 'reboot: Power down']);
 end;
 
