@@ -1,5 +1,7 @@
 // The page of puy-arm. Each run has a Worker of its own (worker.js), so it can be stopped.
 
+import { listVersions } from "./versions.js";
+
 const $ = (id) => document.getElementById(id);
 
 const samples = {
@@ -34,20 +36,7 @@ end.
   "コンパイルエラー": "program Broken;\nbegin\n  WriteLn(Missing);\nend.\n",
 };
 
-for (const { name, version, license, url, texts } of await (await fetch("site.json")).json()) {
-  const item = document.createElement("li");
-  const link = document.createElement("a");
-  link.href = url;
-  link.textContent = `${name} ${version}`.trim();
-  item.append(link, ` (${license}): `);
-  texts.forEach(({ title, path }, i) => {
-    const text = document.createElement("a");
-    text.href = path;
-    text.textContent = title;
-    item.append(i ? "、" : "", text);
-  });
-  $("versions").append(item);
-}
+listVersions($("versions"), (await (await fetch("site.json")).json()).versions.filter(({ linux }) => !linux));
 
 for (const name of Object.keys(samples)) $("sample").add(new Option(name));
 const showSample = () => ($("source").value = samples[$("sample").value]);

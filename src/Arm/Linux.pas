@@ -37,6 +37,11 @@ type
     Save: string;
     [Help('End the run when the guest has written this text.'), ValueName('TEXT')]
     Until_: string;
+    [
+      Help('Type this and Enter when the guest has written that text; the run ends the next time.'),
+      ValueName('TEXT')
+    ]
+    Type_: string;
     [Help('End the run after this many instructions.'), ValueName('N')]
     MaxInstructions: Int64;
     [
@@ -92,7 +97,7 @@ begin
     if Console <> nil then
       Session.Write(Console);
     if Options.Until_ <> '' then
-      Session.StopAtText(Options.Until_);
+      Session.StopAtText(Options.Until_, Options.Type_);
     var First := Machine.InstructionCount;
     var Watch := TStopwatch.StartNew;
     if TConsole.IsTerminal(TStandardStream.Input) then
