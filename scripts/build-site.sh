@@ -30,9 +30,9 @@ tar -xzf build/xterm.tgz -C site/xterm --strip-components=2 package/lib/xterm.js
 tar -xzf build/fit.tgz -C site/xterm --strip-components=2 package/lib/addon-fit.js
 
 # The image as it is, and the machine at the first prompt. The clock follows the instructions, so
-# the snapshot is always the same. Puy has compiled the units it has in common with most programs
+# the snapshot is always the same.
 cp "$IMAGE" site/linux.zst
-dist/linux-x64/puy-arm --linux "$IMAGE" --instruction-clock 10 --until '~ # ' --type "$(cat scripts/warm-up.txt)" \
+dist/linux-x64/puy-arm --linux "$IMAGE" --instruction-clock 10 --until '~ # ' --type "clear; cat /etc/motd" \
     --save site/snapshot.zst < /dev/null > build/boot.log
 
 cp LICENSE site/licenses/puy-arm.txt

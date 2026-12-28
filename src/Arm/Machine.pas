@@ -3017,6 +3017,10 @@ begin
   FDevices.Advance(Instructions);
   FDevices.RestoreState(Copy(S, At, Integer(S[103])));
   At := At + Integer(S[103]);
+  // What is 0 is not in the list, and not all registers start as 0
+  for var I := 0 to RegisterCount - 1 do
+    if not FIsFixed[I] then
+      FSys[I] := 0;
   for var I := 0 to Integer(S[104]) - 1 do
     FSys[Integer(S[At + I * 2])] := S[At + I * 2 + 1];
   FMemory.SetTables(FSys[SysTables0], FSys[SysTables1]);
