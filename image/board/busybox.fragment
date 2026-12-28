@@ -1,0 +1,5 @@
+CONFIG_VI=y
+# vi asks for the size of the terminal; without this it always draws 80 columns and 24 lines
+CONFIG_FEATURE_VI_WIN_RESIZE=y
+CONFIG_FEATURE_EDITING=y
+CONFIG_FEATURE_TAB_COMPLETION=y

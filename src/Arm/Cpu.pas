@@ -24,27 +24,22 @@ type
 
   TCpu = class(TRefObject)
   private
-    FMemory: TGuestMemory;
     // The result of a vector instruction before it goes to a register
     FLow: Int64;
     FHigh: Int64;
-    procedure Undefined(W: Int64);
     function Condition(Code: Integer): Boolean;
     function AddFlags(A, B: Int64; Carry: Integer; Wide: Boolean): Int64;
     procedure SetLogicFlags(Value: Int64; Wide: Boolean);
     function Extend(Value: Int64; Option, Shift: Integer): Int64;
 
-    procedure MakeFlags(Kind: Integer; Left, Right: Int64);
-    function Holds(Code, Kind: Integer; Left, Right: Int64): Boolean;
-    function Decode(W: Int64): Int64;
-    procedure Slow(W: Int64);
-
     procedure Immediate(W: Int64);
-    procedure Branch(W: Int64);
     procedure Register(W: Int64);
-    procedure LoadStore(W: Int64);
     procedure LoadStorePair(W: Int64);
     procedure Exclusive(W: Int64);
+    procedure Pair(W: Int64);
+    procedure Swap(W: Int64);
+    procedure Atomic(W: Int64);
+    procedure Literal(W: Int64);
     procedure Structures(W: Int64);
     procedure Vector(W: Int64);
     procedure ThreeSame(W: Int64);
@@ -54,7 +49,6 @@ type
     procedure ModifiedImmediate(W: Int64);
     procedure ShiftImmediate(W: Int64);
     procedure FloatingPoint(W: Int64);
-    procedure ZeroBlock(Address: Int64);
 
     function Lane(R, Size, Index: Integer): Int64;
     procedure SetLane(Size, Index: Integer; Value: Int64);
@@ -67,6 +61,22 @@ type
     procedure PutFloat(R: Integer; Bits: Int64; IsDouble: Boolean);
     function Arithmetic(Op: Integer; A, B: Int64): Int64;
     procedure Compare(A, B: Int64);
+  protected
+    FSpace: TMemory;
+    procedure Undefined(W: Int64); virtual;
+    procedure MakeFlags(Kind: Integer; Left, Right: Int64);
+    function Holds(Code, Kind: Integer; Left, Right: Int64): Boolean;
+    function Decode(W: Int64): Int64; virtual;
+    // The word of the instruction at an address
+    function InstructionAt(Address: Int64): Int64; virtual;
+    procedure Slow(W: Int64);
+    procedure Branch(W: Int64);
+    // The system instructions; PC is the address of it
+    procedure System(W: Int64); virtual;
+    procedure ZeroBlock(Address: Int64);
+    procedure LoadStore(W: Int64);
+    // CPYP to CPYE, SETP to SETE
+    procedure MemoryCopy(W: Int64); virtual;
   public
     X: TArray<Int64>;
     VLow: TArray<Int64>;
@@ -80,7 +90,7 @@ type
     Reservation: Int64;
     Instructions: Int64;
 
-    constructor Create(AMemory: TGuestMemory);
+    constructor Create(AMemory: TMemory);
     // A copy of the registers, for clone
     function Fork: TCpu;
     // Runs up to Count instructions. True: it stopped behind an SVC
@@ -201,10 +211,10 @@ begin
   Result := True;
 end;
 
-constructor TCpu.Create(AMemory: TGuestMemory);
+constructor TCpu.Create(AMemory: TMemory);
 begin
   inherited Create;
-  FMemory := AMemory;
+  FSpace := AMemory;
   SetLength(X, 34);
   SetLength(VLow, 32);
   SetLength(VHigh, 32);
@@ -213,7 +223,7 @@ end;
 
 function TCpu.Fork: TCpu;
 begin
-  Result := TCpu.Create(FMemory);
+  Result := TCpu.Create(FSpace);
   for var I := 0 to 32 do
     Result.X[I] := X[I];
   for var I := 0 to 31 do
@@ -224,6 +234,11 @@ begin
   Result.PC := PC;
   Result.Flags := Flags;
   Result.ThreadPointer := ThreadPointer;
+end;
+
+function TCpu.InstructionAt(Address: Int64): Int64;
+begin
+  Result := FSpace.Load32(Address);
 end;
 
 procedure TCpu.Undefined(W: Int64);
@@ -830,8 +845,9 @@ function TCpu.Run(Count: Integer): Boolean;
 begin
   // Locals only in the loop: a register of the VM for each
   var X := Self.X;
-  var Pages := FMemory.Pages;
-  var Pool := FMemory.Code;
+  var Memory := FSpace as TGuestMemory;
+  var Pages := Memory.Pages;
+  var Pool := Memory.Code;
   var Limit := Int64(Count);
   var Done: Int64 := 0;
   var Kind := KindFlags;
@@ -931,7 +947,7 @@ begin
                   Continue;
                 end;
                 PC := Base + (I shl 2) - 4;
-                Slow(FMemory.Load32(PC));
+                Slow(InstructionAt(PC));
                 Op := Code[I];
                 Continue;
               end;
@@ -947,7 +963,7 @@ begin
                     Op := Code[I];
                     Continue;
                   end;
-                  X[Op and 63] := FMemory.Load64(A);
+                  X[Op and 63] := FSpace.Load64(A);
                   Op := Code[I];
                   Continue;
                 end;
@@ -1013,7 +1029,7 @@ begin
                   Continue;
                 end;
                 PC := Base + (I shl 2) - 4;
-                Slow(FMemory.Load32(PC));
+                Slow(InstructionAt(PC));
                 Op := Code[I];
                 Continue;
               end;
@@ -1077,7 +1093,7 @@ begin
                   Continue;
                 end;
                 PC := Base + (I shl 2) - 4;
-                Slow(FMemory.Load32(PC));
+                Slow(InstructionAt(PC));
                 Op := Code[I];
                 Continue;
               end;
@@ -1123,7 +1139,7 @@ begin
                 Op := Code[I];
                 Continue;
               end;
-              X[Op and 63] := FMemory.Load64(A);
+              X[Op and 63] := FSpace.Load64(A);
               Op := Code[I];
               Continue;
             end;
@@ -1172,99 +1188,113 @@ begin
               Op := Code[I];
               Continue;
             end;
-            if Op >= atSTRH then
+            if Op < atSTRH then
             begin
-              if Op >= atTBNZ then
+              if Op >= atLDRH then
               begin
-                // TBNZ
-                if (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and 1 <> 0 then
+                if Op >= atSTRB then
                 begin
-                  var Step := Integer(Op shr 24) - 1;
-                  I := I + Step;
-                  K := K - Step;
-                  if (I and -1024 <> 0) or (K + I >= Limit) then
-                    Break;
+                  // STRB
+                  var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+                  var P := Pages[A shr 12];
+                  var At := (A and 4095) shr 3;
+                  var Shift := (A and 7) shl 3;
+                  P[At] := (P[At] and not (Int64(255) shl Shift)) or
+                      ((X[Op and 63] and 255) shl Shift);
                   Op := Code[I];
                   Continue;
                 end;
-                Op := Code[I];
-                Continue;
-              end;
-              if Op >= atSXTW then
-              begin
-                if Op >= atEORX then
-                begin
-                  if Op >= atANDW then
-                  begin
-                    // ANDW
-                    X[Op and 63] := X[(Op shr 6) and 63] and X[(Op shr 12) and 63] and Low32;
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  if Op >= atORRX then
-                  begin
-                    // ORRX
-                    X[Op and 63] := X[(Op shr 6) and 63] or X[(Op shr 12) and 63];
-                    Op := Code[I];
-                    Continue;
-                  end;
-                  if Op >= atPAGEEND then
-                  begin
-                    // PAGEEND
-                    // Not an instruction: what is behind the last one of the page
-                    I := 1024;
-                    Break;
-                  end;
-                  // EORX
-                  X[Op and 63] := X[(Op shr 6) and 63] xor X[(Op shr 12) and 63];
-                  Op := Code[I];
-                  Continue;
-                end;
-                // SXTW
-                X[Op and 63] := Int64(Integer(X[(Op shr 6) and 63]));
-                Op := Code[I];
-                Continue;
-              end;
-              // STRH
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              FMemory.Store16(A, X[Op and 63]);
-              Op := Code[I];
-              Continue;
-            end;
-            if Op >= atLDRH then
-            begin
-              if Op >= atSTRB then
-              begin
-                // STRB
+                // LDRH
                 var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-                FMemory.Store8(A, X[Op and 63]);
+                if A and 1 = 0 then
+                begin
+                  X[Op and 63] := (Pages[A shr 12][(A and 4095) shr 3] shr ((A and 6) shl 3)) and
+                      $FFFF;
+                  Op := Code[I];
+                  Continue;
+                end;
+                X[Op and 63] := FSpace.Load16(A);
                 Op := Code[I];
                 Continue;
               end;
-              // LDRH
-              var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              if A and 1 = 0 then
+              // CBNZX
+              if X[(Op shr 6) and 63] <> 0 then
               begin
-                X[Op and 63] := (Pages[A shr 12][(A and 4095) shr 3] shr ((A and 6) shl 3)) and
-                    $FFFF;
+                var Step := Integer(Op shr 24) - 1;
+                I := I + Step;
+                K := K - Step;
+                if (I and -1024 <> 0) or (K + I >= Limit) then
+                  Break;
                 Op := Code[I];
                 Continue;
               end;
-              X[Op and 63] := FMemory.Load16(A);
               Op := Code[I];
               Continue;
             end;
-            // CBNZX
-            if X[(Op shr 6) and 63] <> 0 then
+            if Op >= atTBNZ then
             begin
-              var Step := Integer(Op shr 24) - 1;
-              I := I + Step;
-              K := K - Step;
-              if (I and -1024 <> 0) or (K + I >= Limit) then
-                Break;
+              // TBNZ
+              if (X[(Op shr 6) and 63] shr ((Op shr 12) and 63)) and 1 <> 0 then
+              begin
+                var Step := Integer(Op shr 24) - 1;
+                I := I + Step;
+                K := K - Step;
+                if (I and -1024 <> 0) or (K + I >= Limit) then
+                  Break;
+                Op := Code[I];
+                Continue;
+              end;
               Op := Code[I];
               Continue;
             end;
+            if Op >= atSXTW then
+            begin
+              if Op >= atEORX then
+              begin
+                if Op >= atANDW then
+                begin
+                  // ANDW
+                  X[Op and 63] := X[(Op shr 6) and 63] and X[(Op shr 12) and 63] and Low32;
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atORRX then
+                begin
+                  // ORRX
+                  X[Op and 63] := X[(Op shr 6) and 63] or X[(Op shr 12) and 63];
+                  Op := Code[I];
+                  Continue;
+                end;
+                if Op >= atPAGEEND then
+                begin
+                  // PAGEEND
+                  // Not an instruction: what is behind the last one of the page
+                  I := 1024;
+                  Break;
+                end;
+                // EORX
+                X[Op and 63] := X[(Op shr 6) and 63] xor X[(Op shr 12) and 63];
+                Op := Code[I];
+                Continue;
+              end;
+              // SXTW
+              X[Op and 63] := Int64(Integer(X[(Op shr 6) and 63]));
+              Op := Code[I];
+              Continue;
+            end;
+            // STRH
+            var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
+            if A and 1 = 0 then
+            begin
+              var P := Pages[A shr 12];
+              var At := (A and 4095) shr 3;
+              var Shift := (A and 6) shl 3;
+              P[At] := (P[At] and not (Int64($FFFF) shl Shift)) or
+                  ((X[Op and 63] and $FFFF) shl Shift);
+              Op := Code[I];
+              Continue;
+            end;
+            FSpace.Store16(A, X[Op and 63]);
             Op := Code[I];
             Continue;
           end;
@@ -1301,7 +1331,7 @@ begin
               Op := Code[I];
               Continue;
             end;
-            X[Op and 63] := FMemory.Load32(A);
+            X[Op and 63] := FSpace.Load32(A);
             Op := Code[I];
             Continue;
           end;
@@ -1363,13 +1393,13 @@ begin
                 Continue;
               end;
               PC := Base + (I shl 2) - 4;
-              Slow(FMemory.Load32(PC));
+              Slow(InstructionAt(PC));
               Op := Code[I];
               Continue;
             end;
             // UNDECODED
             PC := Base + (I shl 2) - 4;
-            Code[I - 1] := Decode(FMemory.Load32(PC));
+            Code[I - 1] := Decode(InstructionAt(PC));
             I := I - 1;
             Op := Code[I];
             Continue;
@@ -1410,7 +1440,17 @@ begin
             begin
               // STRW
               var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
-              FMemory.Store32(A, X[Op and 63]);
+              if A and 3 = 0 then
+              begin
+                var P := Pages[A shr 12];
+                var At := (A and 4095) shr 3;
+                var Shift := (A and 4) shl 3;
+                P[At] := (P[At] and not (Int64(Low32) shl Shift)) or
+                    ((X[Op and 63] and Low32) shl Shift);
+                Op := Code[I];
+                Continue;
+              end;
+              FSpace.Store32(A, X[Op and 63]);
               Op := Code[I];
               Continue;
             end;
@@ -1514,6 +1554,11 @@ begin
               begin
                 // SLOWB
                 // It sets PC
+                if Kind <> KindFlags then
+                begin
+                  MakeFlags(Kind, Left, Right);
+                  Kind := KindFlags;
+                end;
                 PC := Base + (I shl 2) - 4;
                 Branch(Op and Low32);
                 Target := PC;
@@ -1565,11 +1610,13 @@ begin
           var A := X[(Op shr 6) and 63] + Integer(Op shr 24);
           if A and 7 = 0 then
           begin
-            Pages[A shr 12][(A and 4095) shr 3] := X[Op and 63];
+            var P := Pages[A shr 12];
+            var At := (A and 4095) shr 3;
+            P[At] := X[Op and 63];
             Op := Code[I];
             Continue;
           end;
-          FMemory.Store64(A, X[Op and 63]);
+          FSpace.Store64(A, X[Op and 63]);
           Op := Code[I];
           Continue;
         end;
@@ -1643,7 +1690,7 @@ begin
     begin
       // A load or store of a page that has no memory yet, or of no page at all
       PC := Base + (I shl 2) - 4;
-      var W := FMemory.Load32(PC);
+      var W := InstructionAt(PC);
       if ((W shr 25) and 5) <> 4 then
         raise Exception.Create('the instruction loop left an array');
       LoadStore(W);
@@ -1885,11 +1932,12 @@ begin
   Undefined(W);
 end;
 
+// DC ZVA on 64 bytes
 procedure TCpu.ZeroBlock(Address: Int64);
 begin
   Address := Address and -64;
   for var I := 0 to 7 do
-    FMemory.Store64(Address + I * 8, 0);
+    FSpace.Store64(Address + I * 8, 0);
 end;
 
 procedure TCpu.Branch(W: Int64);
@@ -1952,6 +2000,13 @@ begin
     PC := Target;
     Exit;
   end;
+  System(W);
+  PC := PC + 4;
+end;
+
+// Runs a system instruction, or anything else among the branches; PC goes on after it
+procedure TCpu.System(W: Int64);
+begin
   var Rt := Integer(W and 31);
   if ((W and $FFFFF01F) = $D503201F) or ((W and $FFFFF0FF) = $D50330BF) then
     // HINT (the pointer authentication in it does nothing on this CPU); DMB
@@ -1973,7 +2028,11 @@ begin
     ZeroBlock(X[Rt])
   else
     Undefined(W);
-  PC := PC + 4;
+end;
+
+procedure TCpu.MemoryCopy(W: Int64);
+begin
+  Undefined(W);
 end;
 
 procedure TCpu.Register(W: Int64);
@@ -2153,6 +2212,16 @@ begin
       R := ReverseBytes(X[Rn], 32)
     else if (Kind = 3) and Wide then
       R := ReverseBytes(X[Rn], 64)
+    else if Kind = 1 then
+      R := ReverseBytes(X[Rn], 16)
+    else if Kind = 2 then
+      R := ReverseBytes(X[Rn], 32)
+    else if Kind = 5 then
+    begin
+      // CLS: the bits that equal their upper neighbour
+      var V := SignExtend(X[Rn], Bits);
+      R := CountLeadingZeros((V xor V.ShiftRightArithmetic(1)) and Ones(Bits), Bits) - 1;
+    end
     else
     begin
       R := 0;
@@ -2207,25 +2276,25 @@ end;
 function TCpu.LoadSized(Address: Int64; Size: Integer): Int64;
 begin
   if Size = 3 then
-    Result := FMemory.Load64(Address)
+    Result := FSpace.Load64(Address)
   else if Size = 2 then
-    Result := FMemory.Load32(Address)
+    Result := FSpace.Load32(Address)
   else if Size = 1 then
-    Result := FMemory.Load16(Address)
+    Result := FSpace.Load16(Address)
   else
-    Result := FMemory.Load8(Address);
+    Result := FSpace.Load8(Address);
 end;
 
 procedure TCpu.StoreSized(Address: Int64; Size: Integer; Value: Int64);
 begin
   if Size = 3 then
-    FMemory.Store64(Address, Value)
+    FSpace.Store64(Address, Value)
   else if Size = 2 then
-    FMemory.Store32(Address, Value)
+    FSpace.Store32(Address, Value)
   else if Size = 1 then
-    FMemory.Store16(Address, Value)
+    FSpace.Store16(Address, Value)
   else
-    FMemory.Store8(Address, Value);
+    FSpace.Store8(Address, Value);
 end;
 
 procedure TCpu.LoadVector(R, Size: Integer; Address: Int64);
@@ -2234,17 +2303,17 @@ begin
   var High: Int64 := 0;
   if Size = 4 then
   begin
-    Low := FMemory.Load64(Address);
-    High := FMemory.Load64(Address + 8);
+    Low := FSpace.Load64(Address);
+    High := FSpace.Load64(Address + 8);
   end
   else if Size = 3 then
-    Low := FMemory.Load64(Address)
+    Low := FSpace.Load64(Address)
   else if Size = 2 then
-    Low := FMemory.Load32(Address)
+    Low := FSpace.Load32(Address)
   else if Size = 1 then
-    Low := FMemory.Load16(Address)
+    Low := FSpace.Load16(Address)
   else
-    Low := FMemory.Load8(Address);
+    Low := FSpace.Load8(Address);
   VLow[R] := Low;
   VHigh[R] := High;
 end;
@@ -2253,16 +2322,16 @@ procedure TCpu.StoreVector(R, Size: Integer; Address: Int64);
 begin
   if Size >= 3 then
   begin
-    FMemory.Store64(Address, VLow[R]);
+    FSpace.Store64(Address, VLow[R]);
     if Size = 4 then
-      FMemory.Store64(Address + 8, VHigh[R]);
+      FSpace.Store64(Address + 8, VHigh[R]);
   end
   else if Size = 2 then
-    FMemory.Store32(Address, VLow[R])
+    FSpace.Store32(Address, VLow[R])
   else if Size = 1 then
-    FMemory.Store16(Address, VLow[R])
+    FSpace.Store16(Address, VLow[R])
   else
-    FMemory.Store8(Address, VLow[R]);
+    FSpace.Store8(Address, VLow[R]);
 end;
 
 procedure TCpu.LoadStore(W: Int64);
@@ -2279,8 +2348,28 @@ begin
       Exclusive(W)
     else if (W and $BE000000) = $0C000000 then
       Structures(W)
+    else if (W and $3B000000) = $18000000 then
+      Literal(W)
+    else if (W and $FB200C00) = $19000400 then
+      MemoryCopy(W)
     else
       Undefined(W);
+    Exit;
+  end;
+  if (W and $3F200C00) = $38200000 then
+  begin
+    Atomic(W);
+    Exit;
+  end;
+  if (W and $3F200C00) = $38000800 then
+  begin
+    // LDTR, STTR and the like: LDUR, STUR with the rights of EL0
+    FSpace.UserRights(True);
+    try
+      LoadStore(W and -3073);
+    finally
+      FSpace.UserRights(False);
+    end;
     Exit;
   end;
 
@@ -2333,29 +2422,31 @@ begin
   else if Op = 0 then
   begin
     if Size = 3 then
-      FMemory.Store64(Address, X[Rt])
+      FSpace.Store64(Address, X[Rt])
     else if Size = 2 then
-      FMemory.Store32(Address, X[Rt])
+      FSpace.Store32(Address, X[Rt])
     else if Size = 0 then
-      FMemory.Store8(Address, X[Rt])
+      FSpace.Store8(Address, X[Rt])
     else
-      FMemory.Store16(Address, X[Rt]);
+      FSpace.Store16(Address, X[Rt]);
   end
   else
   begin
     var R: Int64;
     if Size = 3 then
     begin
+      if Op = 2 then
+        Exit; // PRFM
       if Op <> 1 then
         Undefined(W);
-      R := FMemory.Load64(Address);
+      R := FSpace.Load64(Address);
     end
     else if Size = 2 then
-      R := FMemory.Load32(Address)
+      R := FSpace.Load32(Address)
     else if Size = 0 then
-      R := FMemory.Load8(Address)
+      R := FSpace.Load8(Address)
     else
-      R := FMemory.Load16(Address);
+      R := FSpace.Load16(Address);
     if Op >= 2 then
     begin
       R := SignExtend(R, 8 shl Size);
@@ -2388,14 +2479,15 @@ begin
   else
     Size := 2 + (Op shr 1);
   var Mode := (W shr 23) and 3;
-  if (Op = 3) or (not IsVector and (Op = 1)) or (Mode = 0) then
+  var IsLoad := (W and $400000) <> 0;
+  // Op 1 of the X registers is LDPSW; mode 0 is LDNP and STNP
+  if (Op = 3) or (not IsVector and (Op = 1) and (not IsLoad or (Mode = 0))) then
     Undefined(W);
   var Step := Int64(1) shl Size;
   var After := X[Rn] + (SignExtend((W shr 15) and 127, 7) shl Size);
   var Address := After;
   if Mode = 1 then
     Address := X[Rn];
-  var IsLoad := (W and $400000) <> 0;
   if IsVector then
   begin
     if IsLoad then
@@ -2415,13 +2507,18 @@ begin
     var B: Int64;
     if Size = 3 then
     begin
-      A := FMemory.Load64(Address);
-      B := FMemory.Load64(Address + 8);
+      A := FSpace.Load64(Address);
+      B := FSpace.Load64(Address + 8);
     end
     else
     begin
-      A := FMemory.Load32(Address);
-      B := FMemory.Load32(Address + 4);
+      A := FSpace.Load32(Address);
+      B := FSpace.Load32(Address + 4);
+      if Op = 1 then
+      begin
+        A := SignExtend(A, 32);
+        B := SignExtend(B, 32);
+      end;
     end;
     if Rt <> 31 then
       X[Rt] := A;
@@ -2430,15 +2527,15 @@ begin
   end
   else if Size = 3 then
   begin
-    FMemory.Store64(Address, X[Rt]);
-    FMemory.Store64(Address + 8, X[Rt2]);
+    FSpace.Store64(Address, X[Rt]);
+    FSpace.Store64(Address + 8, X[Rt2]);
   end
   else
   begin
-    FMemory.Store32(Address, X[Rt]);
-    FMemory.Store32(Address + 4, X[Rt2]);
+    FSpace.Store32(Address, X[Rt]);
+    FSpace.Store32(Address + 4, X[Rt2]);
   end;
-  if Mode <> 2 then
+  if (Mode and 1) <> 0 then
     X[Rn] := After;
 end;
 
@@ -2452,11 +2549,19 @@ begin
     Rn := RegSP;
   var Size := Integer((W shr 30) and 3);
   var IsOrdered := (W and $800000) <> 0; // LDAR, STLR
-  if ((W and $200000) <> 0) or (IsOrdered and ((W and $8000) = 0)) then
+  if (W and $200000) <> 0 then
+  begin
+    if IsOrdered or (Size < 2) then
+      Swap(W)
+    else
+      Pair(W);
+    Exit;
+  end;
+  if IsOrdered and ((W and $8000) = 0) then
     Undefined(W);
   var Address := X[Rn];
   if (Address and Ones(Size)) <> 0 then
-    raise EGuestFault.Create(Format('misaligned atomic access at 0x%x', [Address]));
+    FSpace.Misaligned(Address, (W and $400000) = 0);
   if (W and $400000) <> 0 then
   begin
     // LDXR, LDAXR, LDAR
@@ -2464,13 +2569,13 @@ begin
       Reservation := Address;
     var R: Int64;
     if Size = 3 then
-      R := FMemory.Load64(Address)
+      R := FSpace.Load64(Address)
     else if Size = 2 then
-      R := FMemory.Load32(Address)
+      R := FSpace.Load32(Address)
     else if Size = 1 then
-      R := FMemory.Load16(Address)
+      R := FSpace.Load16(Address)
     else
-      R := FMemory.Load8(Address);
+      R := FSpace.Load8(Address);
     if Rt <> 31 then
       X[Rt] := R;
     Exit;
@@ -2487,13 +2592,172 @@ begin
       Exit;
   end;
   if Size = 3 then
-    FMemory.Store64(Address, X[Rt])
+    FSpace.Store64(Address, X[Rt])
   else if Size = 2 then
-    FMemory.Store32(Address, X[Rt])
+    FSpace.Store32(Address, X[Rt])
   else if Size = 1 then
-    FMemory.Store16(Address, X[Rt])
+    FSpace.Store16(Address, X[Rt])
   else
-    FMemory.Store8(Address, X[Rt]);
+    FSpace.Store8(Address, X[Rt]);
+end;
+
+// LDXP, LDAXP, STXP, STLXP
+procedure TCpu.Pair(W: Int64);
+begin
+  var Rt := Integer(W and 31);
+  var Rt2 := Integer((W shr 10) and 31);
+  var Rn := Integer((W shr 5) and 31);
+  if Rn = 31 then
+    Rn := RegSP;
+  var Size := Integer((W shr 30) and 3);
+  var Step := Int64(1) shl Size;
+  var Address := X[Rn];
+  if (Address and (Step * 2 - 1)) <> 0 then
+    FSpace.Misaligned(Address, (W and $400000) = 0);
+  if (W and $400000) <> 0 then
+  begin
+    Reservation := Address;
+    var A := LoadSized(Address, Size);
+    var B := LoadSized(Address + Step, Size);
+    if Rt <> 31 then
+      X[Rt] := A;
+    if Rt2 <> 31 then
+      X[Rt2] := B;
+    Exit;
+  end;
+  var Rs := Integer((W shr 16) and 31);
+  var Holds := Reservation = Address;
+  if Holds then
+  begin
+    StoreSized(Address, Size, X[Rt]);
+    StoreSized(Address + Step, Size, X[Rt2]);
+  end;
+  Reservation := -1;
+  if Rs <> 31 then
+    X[Rs] := Ord(not Holds);
+end;
+
+// CAS, CASB, CASH and CASP, with any order
+procedure TCpu.Swap(W: Int64);
+begin
+  if (W and $7C00) <> $7C00 then
+    Undefined(W);
+  var Rt := Integer(W and 31);
+  var Rs := Integer((W shr 16) and 31);
+  var Rn := Integer((W shr 5) and 31);
+  if Rn = 31 then
+    Rn := RegSP;
+  var Address := X[Rn];
+  var Size := Integer((W shr 30) and 3);
+  if (W and $800000) <> 0 then
+  begin
+    if (Address and Ones(Size)) <> 0 then
+      FSpace.Misaligned(Address, True);
+    var Old := LoadSized(Address, Size);
+    if Old = (X[Rs] and Ones(8 shl Size)) then
+      StoreSized(Address, Size, X[Rt]);
+    if Rs <> 31 then
+      X[Rs] := Old;
+    Exit;
+  end;
+  if ((Rs or Rt) and 1) <> 0 then
+    Undefined(W);
+  Size := Size + 2;
+  var Step := Int64(1) shl Size;
+  if (Address and (Step * 2 - 1)) <> 0 then
+    FSpace.Misaligned(Address, True);
+  var Low := LoadSized(Address, Size);
+  var High := LoadSized(Address + Step, Size);
+  var Mask := Ones(8 shl Size);
+  if (Low = (X[Rs] and Mask)) and (High = (X[Rs + 1] and Mask)) then
+  begin
+    StoreSized(Address, Size, X[Rt]);
+    StoreSized(Address + Step, Size, X[Rt + 1]);
+  end;
+  X[Rs] := Low;
+  if Rs <> 30 then
+    X[Rs + 1] := High;
+end;
+
+// LDADD, LDCLR, LDEOR, LDSET, the maximum and minimum, SWP; LDAPR
+procedure TCpu.Atomic(W: Int64);
+begin
+  var Rt := Integer(W and 31);
+  var Rn := Integer((W shr 5) and 31);
+  if Rn = 31 then
+    Rn := RegSP;
+  var Size := Integer((W shr 30) and 3);
+  var Address := X[Rn];
+  var Op := (W shr 12) and 15;
+  if (Address and Ones(Size)) <> 0 then
+    FSpace.Misaligned(Address, Op <> 12);
+  if Op = 12 then
+  begin
+    if (W and $FF0000) <> $BF0000 then
+      Undefined(W);
+    var Value := LoadSized(Address, Size);
+    if Rt <> 31 then
+      X[Rt] := Value;
+    Exit;
+  end;
+  if Op > 8 then
+    Undefined(W);
+  var Old := LoadSized(Address, Size);
+  var Operand := X[Integer((W shr 16) and 31)];
+  var Bits := 8 shl Size;
+  var New: Int64;
+  if Op = 8 then
+    New := Operand
+  else if Op = 0 then
+    New := Old + Operand
+  else if Op = 1 then
+    New := Old and not Operand
+  else if Op = 2 then
+    New := Old xor Operand
+  else if Op = 3 then
+    New := Old or Operand
+  else
+  begin
+    // SMAX, SMIN, UMAX, UMIN
+    Operand := Operand and Ones(Bits);
+    var IsGreater: Boolean;
+    if Op < 6 then
+      IsGreater := SignExtend(Operand, Bits) > SignExtend(Old, Bits)
+    else
+      IsGreater := UInt64(Operand) > UInt64(Old);
+    New := Old;
+    if IsGreater = ((Op and 1) = 0) then
+      New := Operand;
+  end;
+  StoreSized(Address, Size, New);
+  if Rt <> 31 then
+    X[Rt] := Old;
+end;
+
+// LDR, LDRSW and PRFM of an address relative to PC
+procedure TCpu.Literal(W: Int64);
+begin
+  var Rt := Integer(W and 31);
+  var Op := Integer((W shr 30) and 3);
+  var Address := PC + SignExtend((W shr 5) and $7FFFF, 19) * 4;
+  if (W and $4000000) <> 0 then
+  begin
+    if Op = 3 then
+      Undefined(W);
+    LoadVector(Rt, 2 + Op, Address);
+    Exit;
+  end;
+  if Op = 3 then
+    Exit;
+  var R: Int64;
+  if Op = 1 then
+    R := FSpace.Load64(Address)
+  else
+    R := FSpace.Load32(Address);
+  if Op = 2 then
+    R := SignExtend(R, 32);
+  if Rt <> 31 then
+    X[Rt] := R;
 end;
 
 // LD1 to LD4 and ST1 to ST4 of whole registers, LD1 and ST1 of one lane

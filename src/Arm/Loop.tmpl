@@ -1,21 +1,27 @@
-# The instruction loop, one section per operation. tools/genloop.pas turns this file into the loop
-# of src/Arm/Cpu.pas: it numbers the operations and writes the tree of comparisons that finds the
-# body of each (DECISIONS.md D-11).
+# The instruction loops, one section per operation. tools/genloop.pas turns this file into the loop
+# for programs (src/Arm/Cpu.pas) and the one for a whole computer (src/Arm/Machine.pas): it numbers
+# the operations and writes the tree of comparisons that finds the body of each (DECISIONS.md D-11,
+# D-14).
 #
-#   @op NAME        the body follows; Loop.weights says how often each runs
+#   @op NAME        the body follows; Loop.weights and System.weights say how often each runs
+#   @user NAME      the same, for the loop for programs only
+#   @system NAME    the same, for the loop for a whole computer only
 #   {D} {N} {M}     the numbers of the registers the decoder put into the operation
 #   {IMM}           its signed 32-bit immediate
 #   {JUMP}          goes {IMM} instructions on from this one, and ends the body
 #   {NEXT}          goes on with the next instruction; it also ends each body that does not end
 #                   with a statement of its own to leave
 #   {ADDRESS}       declares A = {N} + {IMM}
-#   {WORD}          the 64-bit word of the memory that A is in
+#   {LOAD}          the 64-bit word of the memory that A is in, to read it
+#   {TOREAD}        declares what {CELL} and {CELL1} need: the word that A is in and the next one
+#   {TOWRITE}       the same to write them
 #   {SLOW}          the general code for the instruction, whose word is in the operation
 #   {REDO}          the same for an operation that does not hold the word
 #
 # In the bodies Op is the operation, I the index of the next instruction in the page and K + I the
-# number of instructions so far. A page without memory raises ERangeError: the loop catches it and
-# runs the instruction with the general code.
+# number of instructions so far. A page without memory, or one that the TLB does not have, raises
+# ERangeError: the loop catches it and runs the instruction with the general code. So a body must
+# not change a register before its last access to the memory.
 
 @op ADDXI
 X[{D}] := X[{N}] + {IMM};
@@ -141,65 +147,81 @@ else
 {ADDRESS}
 if A and 7 = 0 then
 begin
-  X[{D}] := {WORD};
+  X[{D}] := {LOAD};
   {NEXT}
 end;
-X[{D}] := FMemory.Load64(A);
+X[{D}] := FSpace.Load64(A);
 @op LDRW
 {ADDRESS}
 if A and 3 = 0 then
 begin
-  X[{D}] := ({WORD} shr ((A and 4) shl 3)) and Low32;
+  X[{D}] := ({LOAD} shr ((A and 4) shl 3)) and Low32;
   {NEXT}
 end;
-X[{D}] := FMemory.Load32(A);
+X[{D}] := FSpace.Load32(A);
 @op LDRH
 {ADDRESS}
 if A and 1 = 0 then
 begin
-  X[{D}] := ({WORD} shr ((A and 6) shl 3)) and $FFFF;
+  X[{D}] := ({LOAD} shr ((A and 6) shl 3)) and $FFFF;
   {NEXT}
 end;
-X[{D}] := FMemory.Load16(A);
+X[{D}] := FSpace.Load16(A);
 @op LDRB
 {ADDRESS}
-X[{D}] := ({WORD} shr ((A and 7) shl 3)) and 255;
+X[{D}] := ({LOAD} shr ((A and 7) shl 3)) and 255;
 @op LDRBR
 var A := X[{N}] + X[{M}];
-X[{D}] := ({WORD} shr ((A and 7) shl 3)) and 255;
+X[{D}] := ({LOAD} shr ((A and 7) shl 3)) and 255;
 @op LDRXR
 var A := X[{N}] + (X[{M}] shl {IMM});
 if A and 7 = 0 then
 begin
-  X[{D}] := {WORD};
+  X[{D}] := {LOAD};
   {NEXT}
 end;
-X[{D}] := FMemory.Load64(A);
+X[{D}] := FSpace.Load64(A);
 @op STRX
 {ADDRESS}
 if A and 7 = 0 then
 begin
-  {WORD} := X[{D}];
+  {TOWRITE}
+  {CELL} := X[{D}];
   {NEXT}
 end;
-FMemory.Store64(A, X[{D}]);
+FSpace.Store64(A, X[{D}]);
 @op STRW
 {ADDRESS}
-FMemory.Store32(A, X[{D}]);
+if A and 3 = 0 then
+begin
+  {TOWRITE}
+  var Shift := (A and 4) shl 3;
+  {CELL} := ({CELL} and not (Int64(Low32) shl Shift)) or ((X[{D}] and Low32) shl Shift);
+  {NEXT}
+end;
+FSpace.Store32(A, X[{D}]);
 @op STRH
 {ADDRESS}
-FMemory.Store16(A, X[{D}]);
+if A and 1 = 0 then
+begin
+  {TOWRITE}
+  var Shift := (A and 6) shl 3;
+  {CELL} := ({CELL} and not (Int64($FFFF) shl Shift)) or ((X[{D}] and $FFFF) shl Shift);
+  {NEXT}
+end;
+FSpace.Store16(A, X[{D}]);
 @op STRB
 {ADDRESS}
-FMemory.Store8(A, X[{D}]);
+{TOWRITE}
+var Shift := (A and 7) shl 3;
+{CELL} := ({CELL} and not (Int64(255) shl Shift)) or ((X[{D}] and 255) shl Shift);
 @op LDPX
 {ADDRESS}
 if (A and 7 = 0) and (A and 4095 <> 4088) then
 begin
-  var P := Pages[A shr 12];
-  var At := (A and 4095) shr 3;
-  X[{D}] := P[At];
-  X[{M}] := P[At + 1];
+  {TOREAD}
+  X[{D}] := {CELL};
+  X[{M}] := {CELL1};
   {NEXT}
 end;
 {REDO}
@@ -207,10 +229,9 @@ end;
 var A := X[{N}];
 if (A and 7 = 0) and (A and 4095 <> 4088) then
 begin
-  var P := Pages[A shr 12];
-  var At := (A and 4095) shr 3;
-  X[{D}] := P[At];
-  X[{M}] := P[At + 1];
+  {TOREAD}
+  X[{D}] := {CELL};
+  X[{M}] := {CELL1};
   X[{N}] := A + {IMM};
   {NEXT}
 end;
@@ -219,10 +240,9 @@ end;
 {ADDRESS}
 if (A and 7 = 0) and (A and 4095 <> 4088) then
 begin
-  var P := Pages[A shr 12];
-  var At := (A and 4095) shr 3;
-  P[At] := X[{D}];
-  P[At + 1] := X[{M}];
+  {TOWRITE}
+  {CELL} := X[{D}];
+  {CELL1} := X[{M}];
   {NEXT}
 end;
 {REDO}
@@ -230,10 +250,9 @@ end;
 {ADDRESS}
 if (A and 7 = 0) and (A and 4095 <> 4088) then
 begin
-  var P := Pages[A shr 12];
-  var At := (A and 4095) shr 3;
-  P[At] := X[{D}];
-  P[At + 1] := X[{M}];
+  {TOWRITE}
+  {CELL} := X[{D}];
+  {CELL1} := X[{M}];
   X[{N}] := A;
   {NEXT}
 end;
@@ -322,8 +341,23 @@ begin
 end;
 @op NOP
 {NEXT}
-@op MRSTP
+@user MRSTP
 X[{D}] := ThreadPointer;
+@system MRSREG
+X[{D}] := Sys[{IMM}];
+@system ADRX
+# ADR, ADRP: from the start of the page, which may be mapped at several addresses
+X[{D}] := Base + {IMM};
+@system DAIFSET
+Sys[SysDaif] := Sys[SysDaif] or {IMM};
+@system DAIFCLR
+Sys[SysDaif] := Sys[SysDaif] and not {IMM};
+if FInterruptLine then
+  Break;
+@system MSRDAIF
+Sys[SysDaif] := X[{N}] and $3C0;
+if FInterruptLine then
+  Break;
 @op SVC
 IsCall := True;
 Break;
@@ -343,11 +377,16 @@ end;
 {SLOW}
 @op SLOWB
 # It sets PC
+if Kind <> KindFlags then
+begin
+  MakeFlags(Kind, Left, Right);
+  Kind := KindFlags;
+end;
 PC := Base + (I shl 2) - 4;
 Branch(Op and Low32);
 Target := PC;
 Break;
 @op UNDECODED
 PC := Base + (I shl 2) - 4;
-Code[I - 1] := Decode(FMemory.Load32(PC));
+Code[I - 1] := Decode(InstructionAt(PC));
 I := I - 1;

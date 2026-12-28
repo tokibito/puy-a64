@@ -35,7 +35,26 @@ type
     FileSize: Int64;
   end;
 
-  TGuestMemory = class(TRefObject)
+  // What the instructions of a CPU see: the pages of one program (TGuestMemory) or the virtual
+  // addresses of a whole computer (Arm.SystemMemory)
+  TMemory = class(TRefObject)
+  public
+    // Loads give the bits without a sign
+    function Load8(Address: Int64): Int64; virtual; abstract;
+    function Load16(Address: Int64): Int64; virtual; abstract;
+    function Load32(Address: Int64): Int64; virtual; abstract;
+    function Load64(Address: Int64): Int64; virtual; abstract;
+    procedure Store8(Address, Value: Int64); virtual; abstract;
+    procedure Store16(Address, Value: Int64); virtual; abstract;
+    procedure Store32(Address, Value: Int64); virtual; abstract;
+    procedure Store64(Address, Value: Int64); virtual; abstract;
+    // An atomic access whose address is not a multiple of its size
+    procedure Misaligned(Address: Int64; IsWrite: Boolean); virtual; abstract;
+    // LDTR and STTR: the accesses until UserRights(False) have the rights of EL0
+    procedure UserRights(IsOn: Boolean); virtual;
+  end;
+
+  TGuestMemory = class(TMemory)
   private
     // The little-endian 64-bit words of each page; nil until it is touched
     FPages: TArray<TArray<Int64>>;
@@ -61,15 +80,15 @@ type
     function IsFree(Address, Size: Int64): Boolean;
     procedure SetImage(const Image: TBytes; const Segments: TArray<TSegment>);
 
-    // Loads give the bits without a sign
-    function Load8(Address: Int64): Int64;
-    function Load16(Address: Int64): Int64;
-    function Load32(Address: Int64): Int64;
-    function Load64(Address: Int64): Int64;
-    procedure Store8(Address, Value: Int64);
-    procedure Store16(Address, Value: Int64);
-    procedure Store32(Address, Value: Int64);
-    procedure Store64(Address, Value: Int64);
+    function Load8(Address: Int64): Int64; override;
+    function Load16(Address: Int64): Int64; override;
+    function Load32(Address: Int64): Int64; override;
+    function Load64(Address: Int64): Int64; override;
+    procedure Store8(Address, Value: Int64); override;
+    procedure Store16(Address, Value: Int64); override;
+    procedure Store32(Address, Value: Int64); override;
+    procedure Store64(Address, Value: Int64); override;
+    procedure Misaligned(Address: Int64; IsWrite: Boolean); override;
 
     function LoadBytes(Address: Int64; Count: Integer): TBytes;
     procedure StoreBytes(Address: Int64; const Bytes: TBytes; Count: Integer);
@@ -90,6 +109,11 @@ begin
   Result := (Address + Size - 1) shr 12;
   if (Address < 0) or (Size <= 0) or (Result >= PageCount) then
     raise EGuestFault.Create(Format('mapping out of range: 0x%x + 0x%x', [Address, Size]));
+end;
+
+procedure TMemory.UserRights(IsOn: Boolean);
+begin
+  // A program has no other rights
 end;
 
 constructor TGuestMemory.Create;
@@ -310,6 +334,11 @@ begin
   if (Page >= PageCount) or (FPages[Page] = nil) then
     Touch(Address);
   FPages[Page][(Address and 4095) shr 3] := Value;
+end;
+
+procedure TGuestMemory.Misaligned(Address: Int64; IsWrite: Boolean);
+begin
+  raise EGuestFault.Create(Format('misaligned atomic access at 0x%x', [Address]));
 end;
 
 // How many of Count bytes at an address are whole words of its page, which then has memory

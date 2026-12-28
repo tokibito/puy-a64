@@ -1,13 +1,14 @@
 program GenLoop;
 
-// Writes the instruction loop into src/Arm/Cpu.pas, between its marks, from Loop.tmpl (the bodies)
-// and Loop.weights (how often each operation runs). `case` compiles to a binary search, which takes
+// Writes the instruction loops into src/Arm/Cpu.pas (for programs) and src/Arm/Machine.pas (for a
+// whole computer), between their marks, from Loop.tmpl (the bodies) and Loop.weights or
+// System.weights (how often each operation runs). `case` compiles to a binary search, which takes
 // as long for a frequent operation as for a rare one (DECISIONS.md D-11), so the operation is found
 // by a tree of comparisons that takes few steps for the frequent ones: a Huffman tree, whose leaves
 // are numbered from left to right.
 //
-//   puy run tools/genloop.pas            writes the loop
-//   puy run tools/genloop.pas --count    writes a loop that also counts the operations
+//   puy run tools/genloop.pas            writes the loops
+//   puy run tools/genloop.pas --count    writes loops that also count the operations
 //                                        (scripts/tune-loop.sh)
 
 uses
@@ -36,6 +37,8 @@ const
 
 var
   Counting: Boolean;
+  // The loop for a whole computer; else the one for programs
+  IsSystem: Boolean;
   Output_: TStringBuilder;
   Names: TArray<string>;
 
@@ -43,32 +46,40 @@ const
   SlowLines =
       'PC := Base + (I shl 2) - 4;'#10'Slow(Op and Low32);'#10'Op := Code[I];'#10'Continue;';
   RedoLines =
-      'PC := Base + (I shl 2) - 4;'#10'Slow(FMemory.Load32(PC));'#10'Op := Code[I];'#10'Continue;';
+      'PC := Base + (I shl 2) - 4;'#10'Slow(InstructionAt(PC));'#10'Op := Code[I];'#10'Continue;';
   // K + I, the number of instructions, stays the same
   JumpLines = 'var Step := {IMM} - 1;'#10'I := I + Step;'#10'K := K - Step;'#10 +
       'if (I and -1024 <> 0) or (K + I >= Limit) then'#10'  Break;'#10 + NextLines;
 
 function Expand(const Body: string): string;
 begin
+  var Load := 'Pages[A shr 12][(A and 4095) shr 3]';
+  var ToRead := 'var P := Pages[A shr 12];'#10'var At := (A and 4095) shr 3;';
+  var ToWrite := ToRead;
+  var Cell := 'P[At]';
+  var Cell1 := 'P[At + 1]';
+  if IsSystem then
+  begin
+    Load := 'Ram[(A + Reads[(A shr 12) and Slots]) shr 3]';
+    ToRead := 'var At := (A + Reads[(A shr 12) and Slots]) shr 3;';
+    ToWrite := 'var At := (A + Writes[(A shr 12) and Slots]) shr 3;';
+    Cell := 'Ram[At]';
+    Cell1 := 'Ram[At + 1]';
+  end;
   Result := Body.Replace('{JUMP}', JumpLines)
       .Replace('{SLOW}', SlowLines)
       .Replace('{REDO}', RedoLines)
-      .Replace(
-        '{ADDRESS}',
-        'var A := X[{N}] + {IMM};'
-      )
-      .Replace('{WORD}', 'Pages[A shr 12][(A and 4095) shr 3]')
+      .Replace('{ADDRESS}', 'var A := X[{N}] + {IMM};')
+      .Replace('{LOAD}', Load)
+      .Replace('{TOREAD}', ToRead)
+      .Replace('{TOWRITE}', ToWrite)
+      .Replace('{CELL}', Cell)
+      .Replace('{CELL1}', Cell1)
       .Replace('{D}', 'Op and 63')
-      .Replace(
-        '{N}',
-        '(Op shr 6) and 63'
-      )
+      .Replace('{N}', '(Op shr 6) and 63')
       .Replace('{M}', '(Op shr 12) and 63')
       .Replace('{IMM}', 'Integer(Op shr 24)')
-      .Replace(
-        '{NEXT}',
-        NextLines
-      );
+      .Replace('{NEXT}', NextLines);
 end;
 
 procedure Emit(const Indent, Line: string);
@@ -188,24 +199,28 @@ begin
   Result := Source.Substring(0, A + Length(Start)) + Text + Source.Substring(B);
 end;
 
+procedure Generate(const UnitName, WeightsName: string; const UserNames: TArray<string>);
 begin
-  Counting := (ParamCount > 0) and (ParamStr(1) = '--count');
   var Weights := TDictionary<string, Int64>.Create;
-  for var Line in TFile.ReadAllLines(Dir + 'Loop.weights') do
+  for var Line in TFile.ReadAllLines(Dir + WeightsName) do
   begin
     var Parts := Line.Split([' ']);
     if Length(Parts) = 2 then
       Weights.Add(Parts[0], StrToInt64(Parts[1]));
   end;
 
+  Names := nil;
   var Nodes := TList<TNode>.Create;
   var Undecoded: TNode := nil;
-  for var Section in TFile.ReadAllText(Dir + 'Loop.tmpl').Split([#10'@op ']) do
+  for var Section in TFile.ReadAllText(Dir + 'Loop.tmpl').Split([#10'@']) do
   begin
     if Section.StartsWith('#') then
       Continue; // the comment at the top
     var Eol := Section.IndexOf(#10);
-    var Name := Section.Substring(0, Eol);
+    var Head := Section.Substring(0, Eol).Split([' ']);
+    if (Head[0] = 'user') and IsSystem or (Head[0] = 'system') and not IsSystem then
+      Continue;
+    var Name := Head[1];
     var Weight: Int64;
     if not Weights.TryGetValue(Name, Weight) then
       Weight := 0;
@@ -229,24 +244,46 @@ begin
     Emit('  ', Format('op%s = %d;', [Names[I], I]));
   for var I := 0 to High(Names) do
     Emit('  ', Format('at%s = Int64(%d) shl 56;', [Names[I], I]));
+  if IsSystem then
+  begin
+    // The decoder of Arm.Cpu gives the numbers of the other loop
+    Emit('  ', '// The numbers here of the operations of Arm.Cpu');
+    var List: string := '';
+    for var Name in UserNames do
+    begin
+      if List <> '' then
+        List := List + ', ';
+      if (' ' + string.Join(' ', Names) + ' ').Contains(' ' + Name + ' ') then
+        List := List + 'at' + Name
+      else
+        List := List + '0';
+    end;
+    Emit('  ', Format('FromUser: array[0..%d] of Int64 = (%s);', [High(UserNames), List]));
+  end;
   var Numbers := Output_.ToString;
   Output_.Clear;
   Emit('    ', 'I := I + 1;');
   if Counting then
-  begin
     Emit('    ', 'OpCounts[Op shr 56] := OpCounts[Op shr 56] + 1;');
-  end;
   EmitNode(Root, '    ');
-  var Source := TFile.ReadAllText(Dir + 'Cpu.pas');
+  var Source := TFile.ReadAllText(Dir + UnitName);
   Source := Splice(Source, 'numbers', Numbers);
   var List: string := '';
   for var Name in Names do
     List := List + Name + ' ';
   Source := Splice(Source, 'names', '  OpNames = ''' + List.Trim + ''';'#10);
   Source := Splice(Source, 'loop', Output_.ToString);
-  TFile.WriteAllText(Dir + 'Cpu.pas', Source);
-  WriteLn(Length(Names), ' operations');
+  TFile.WriteAllText(Dir + UnitName, Source);
+  WriteLn(UnitName, ': ', Length(Names), ' operations');
   Output_.Free;
   Nodes.Free;
   Weights.Free;
+end;
+
+begin
+  Counting := (ParamCount > 0) and (ParamStr(1) = '--count');
+  Generate('Cpu.pas', 'Loop.weights', nil);
+  var UserNames := Names;
+  IsSystem := True;
+  Generate('Machine.pas', 'System.weights', UserNames);
 end.
