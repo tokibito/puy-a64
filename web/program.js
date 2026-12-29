@@ -77,7 +77,7 @@ $("run").addEventListener("click", () => {
       show(data.output, false);
     } else if (data.error !== undefined) {
       // The last line of the emulator tells how much it did
-      const match = data.error.match(/puy-arm: (\d+) instructions, (\d+) ms.*\n/);
+      const match = data.error.match(/puy-a64: (\d+) instructions, (\d+) ms.*\n/);
       if (match) {
         statistics = `、${Number(match[1]).toLocaleString("ja")} 命令、${(match[2] / 1000).toFixed(1)} 秒`;
         data.error = data.error.replace(match[0], "");

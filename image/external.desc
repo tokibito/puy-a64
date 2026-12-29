@@ -1,2 +1,2 @@
-name: PUYARM
-desc: Linux image of puy-arm (arm64, with the arm64 release of Puy)
+name: PUYA64
+desc: Linux image of puy-a64 (arm64, with the arm64 release of Puy)

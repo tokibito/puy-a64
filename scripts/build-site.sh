@@ -24,7 +24,7 @@ puy build --target web --compress
 rm -rf site
 mkdir -p site/emulator site/licenses site/xterm
 cp web/* site/
-cp dist/web/puy-arm/puy.js dist/web/puy-arm/*.wasm dist/web/puy-arm/puy-arm.puyc site/emulator/
+cp dist/web/puy-a64/puy.js dist/web/puy-a64/*.wasm dist/web/puy-a64/puy-a64.puyc site/emulator/
 puy run tools/pack.pas build/puy-arm64/puy site/puy.zst
 tar -xzf build/xterm.tgz -C site/xterm --strip-components=2 package/lib/xterm.js package/css/xterm.css
 tar -xzf build/fit.tgz -C site/xterm --strip-components=2 package/lib/addon-fit.js
@@ -32,10 +32,10 @@ tar -xzf build/fit.tgz -C site/xterm --strip-components=2 package/lib/addon-fit.
 # The image as it is, and the machine at the first prompt. The clock follows the instructions, so
 # the snapshot is always the same.
 cp "$IMAGE" site/linux.zst
-dist/linux-x64/puy-arm --linux "$IMAGE" --instruction-clock 10 --until '~ # ' --type "clear; cat /etc/motd" \
+dist/linux-x64/puy-a64 --linux "$IMAGE" --instruction-clock 10 --until '~ # ' --type "clear; cat /etc/motd" \
     --save site/snapshot.zst < /dev/null > build/boot.log
 
-cp LICENSE site/licenses/puy-arm.txt
+cp LICENSE site/licenses/puy-a64.txt
 puy licenses --with-text --include-toolchain --target web > site/licenses/puy-runtime-web.txt
 for file in LICENSE NOTICE THIRD-PARTY-NOTICES; do
     cp "build/puy-arm64/$file" "site/licenses/puy-linux-arm64-$file.txt"
@@ -60,7 +60,7 @@ def part(name, version, license, url, file):
     return {'name': name, 'version': version, 'license': license, 'url': url,
             'texts': [{'title': 'LICENSE', 'path': f'licenses/{file}.txt'}]}
 versions = [
-    part('puy-arm', package['version'], package['license'], 'https://github.com/tokibito/puy-arm', 'puy-arm'),
+    part('puy-a64', package['version'], package['license'], 'https://github.com/tokibito/puy-a64', 'puy-a64'),
     puy('Puy(エミュレーターの実行環境)', [('すべての表示', 'puy-runtime-web')]),
     puy('Puy(中で動く arm64 Linux 版)', [(f, f'puy-linux-arm64-{f}') for f in ('LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES')]),
 ]

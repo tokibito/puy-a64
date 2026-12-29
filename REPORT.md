@@ -1,7 +1,7 @@
 # REPORT
 
 Puy だけで書いた arm64 のユーザーモードエミュレーターの上で、公式リリースの arm64 Linux 版 `puy` 0.4.0 が無改造で動き、
-`puy-arm puy run hello.pas` が `Hello` を表示して 0 で終わる。ブラウザーでも同じものが動く。
+`puy-a64 puy run hello.pas` が `Hello` を表示して 0 で終わる。ブラウザーでも同じものが動く。
 
 v0.2.0 では、コンピューター 1 台をエミュレートして本物の Linux 6.18 を起動し、その中で同じ `puy` が動く。`puy run`、`puy test`、
 `puy build` が、端末でもブラウザーでも通る。下の「Linux」にまとめた。それより後の節は、ユーザーモードについての記録。

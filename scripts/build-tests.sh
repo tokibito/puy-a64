@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the guest programs of the tests in build/tests/. Needs qemu-user-static,
-# qemu-system-arm, gcc-aarch64-linux-gnu and python3; the tests compare puy-arm with qemu.
+# qemu-system-arm, gcc-aarch64-linux-gnu and python3; the tests compare puy-a64 with qemu.
 set -eu
 cd "$(dirname "$0")/.."
 command -v qemu-aarch64-static >/dev/null || { echo "qemu-aarch64-static is missing" >&2; exit 1; }

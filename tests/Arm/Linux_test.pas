@@ -1,6 +1,6 @@
 unit Arm.Linux_test;
 
-// Linux with Puy on the whole computer. PUYARM_IMAGE names the image (images/linux.Image by
+// Linux with Puy on the whole computer. PUYA64_IMAGE names the image (images/linux.Image by
 // default; README.md tells how to get or make it).
 
 interface
@@ -19,7 +19,7 @@ const
 
 function Image: string;
 begin
-  Result := GetEnvironmentVariable('PUYARM_IMAGE');
+  Result := GetEnvironmentVariable('PUYA64_IMAGE');
   if Result = '' then
     Result := 'images/linux.Image';
   if not TFile.Exists(Result) then

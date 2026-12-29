@@ -1,5 +1,5 @@
 // Opens the view that runs one program (site/, from scripts/build-site.sh) in a headless Chromium, served as plain files
-// under /puy-arm/, and runs programs: node tests/web/run.mjs
+// under /puy-a64/, and runs programs: node tests/web/run.mjs
 
 import { close, page, problems, url } from "./browser.mjs";
 
@@ -41,7 +41,7 @@ try {
   await page.click("#stop");
   check((await page.innerText("#program-status")) === "止めました", "the run did not stop");
 
-  check((await page.evaluate(() => window.puyarm.startedAt)) === 0, "Linux was started without being shown");
+  check((await page.evaluate(() => window.puya64.startedAt)) === 0, "Linux was started without being shown");
   const links = await page.$$eval("#versions a", (all) => all.map((a) => a.href));
   const texts = links.filter((link) => link.startsWith(url));
   check(texts.length === 10, `${texts.length} license texts`);

@@ -1,6 +1,6 @@
 {
-  "name": "puy-arm",
-  "short_name": "puy-arm",
+  "name": "puy-a64",
+  "short_name": "puy-a64",
   "description": "ブラウザーで動く arm64 Linux と Puy",
   "lang": "ja",
   "start_url": "./",

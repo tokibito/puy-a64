@@ -1,6 +1,6 @@
 unit Arm.Linux;
 
-// The command line of the whole computer: puy-arm --linux <kernel> [options], natively and in the
+// The command line of the whole computer: puy-a64 --linux <kernel> [options], natively and in the
 // browser.
 
 interface
@@ -85,7 +85,7 @@ begin
   begin
     WriteLn(
       ErrOutput,
-      'puy-arm: name a kernel or a snapshot (--resume); see puy-arm --linux --help'
+      'puy-a64: name a kernel or a snapshot (--resume); see puy-a64 --linux --help'
     );
     Halt(2);
   end;
@@ -122,14 +122,14 @@ begin
         WriteLn(
           ErrOutput,
           Format(
-            'puy-arm: programs met %d instructions that are not there; the last: %s',
+            'puy-a64: programs met %d instructions that are not there; the last: %s',
             [Machine.UnknownCount, Machine.LastUnknown]
           )
         );
       WriteLn(
         ErrOutput,
         Format(
-          'puy-arm: %d instructions, %d ms, %.2f million/s',
+          'puy-a64: %d instructions, %d ms, %.2f million/s',
           [Count, Milliseconds, Count / Milliseconds / 1000]
         )
       );
@@ -146,7 +146,7 @@ begin
       end;
       TMachineState.Failed:
       begin
-        WriteLn(ErrOutput, 'puy-arm: ', Machine.Failure);
+        WriteLn(ErrOutput, 'puy-a64: ', Machine.Failure);
         Halt(1);
       end;
     else

@@ -49,7 +49,7 @@ jobs:
       - name: Try it
         run: |
           puy build
-          dist/linux-x64/puy-arm --linux images/linux.Image --until '~ # ' \
+          dist/linux-x64/puy-a64 --linux images/linux.Image --until '~ # ' \
               --type 'puy build primes.pas && ./primes' < /dev/null | tee boot.log
           grep -q '17 primes' boot.log
       - name: Attach to the draft

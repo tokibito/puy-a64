@@ -1,4 +1,4 @@
-/* Without arguments an instruction, with one a system call that puy-arm does not have. */
+/* Without arguments an instruction, with one a system call that puy-a64 does not have. */
 __attribute__((used)) void start(long *stack) {
     if (stack[0] > 1)
         asm volatile("mov x8, #1000\n  svc #0" : : : "x8", "x0");

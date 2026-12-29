@@ -78,7 +78,7 @@ function setStatus(state, text) {
 }
 
 // What the tests and the measurements read
-const page = (window.puyarm = { terminal, text: "", startedAt: 0, firstOutputAt: 0, report: "" });
+const page = (window.puya64 = { terminal, text: "", startedAt: 0, firstOutputAt: 0, report: "" });
 
 function start(resume) {
   worker?.terminate();

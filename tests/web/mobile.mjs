@@ -11,28 +11,28 @@ const page = await context.newPage();
 const problems = [];
 page.on("pageerror", (e) => problems.push(String(e)));
 
-const text = () => page.evaluate(() => window.puyarm.text);
+const text = () => page.evaluate(() => window.puya64.text);
 const until = async (pattern) => {
   try {
-    await page.waitForFunction((p) => new RegExp(p).test(window.puyarm?.text ?? ""), pattern, { timeout: 10000, polling: 20 });
+    await page.waitForFunction((p) => new RegExp(p).test(window.puya64?.text ?? ""), pattern, { timeout: 10000, polling: 20 });
   } catch {
     throw new Error(`no ${pattern} in the end of ${JSON.stringify((await text()).slice(-200))}`);
   }
 };
 const tap = (key) => page.tap(`[data-key="${key}"]`);
 const shot = (name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
-const size = () => page.evaluate(() => [window.puyarm.terminal.rows, window.puyarm.terminal.cols].join(" "));
+const size = () => page.evaluate(() => [window.puya64.terminal.rows, window.puya64.terminal.cols].join(" "));
 const layout = async (what) => {
   // The terminal follows the screen a little later; if it never does, the checks below say so
   await page
     .waitForFunction(() => {
       const { bottom } = document.querySelector(".xterm-screen").getBoundingClientRect();
-      const { viewportY, baseY } = window.puyarm.terminal.buffer.active;
+      const { viewportY, baseY } = window.puya64.terminal.buffer.active;
       return bottom <= document.getElementById("terminal").getBoundingClientRect().bottom && viewportY === baseY;
     }, null, { timeout: 5000 })
     .catch(() => {});
   const [shown, newest] = await page.evaluate(() => {
-    const { viewportY, baseY } = window.puyarm.terminal.buffer.active;
+    const { viewportY, baseY } = window.puya64.terminal.buffer.active;
     return [viewportY, baseY];
   });
   check(shown === newest, `${what}: the terminal shows line ${shown} instead of the end at ${newest}`);
@@ -96,7 +96,7 @@ try {
   await shot("keyboard-vi");
   // vi of the image always draws 24 lines (FEATURE_VI_WIN_RESIZE is off in v0.1.0)
   const shown = await page.evaluate(() => {
-    const buffer = window.puyarm.terminal.buffer.active;
+    const buffer = window.puya64.terminal.buffer.active;
     return buffer.getLine(buffer.viewportY + 23)?.translateToString() ?? "";
   });
   check(shown.includes("/tmp/note"), `the status line of vi is not on the screen: ${shown}`);
@@ -146,7 +146,7 @@ try {
   // A finger scrolls the terminal
   const devtools = await context.newCDPSession(page);
   const touch = (type, y) => devtools.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: 200, y }] });
-  const line = () => page.evaluate(() => window.puyarm.terminal.buffer.active.viewportY);
+  const line = () => page.evaluate(() => window.puya64.terminal.buffer.active.viewportY);
   const from = await line();
   await touch("touchStart", 300);
   for (let y = 320; y <= 600; y += 20) await touch("touchMove", y);

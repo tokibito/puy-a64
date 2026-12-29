@@ -17,8 +17,8 @@ self.onmessage = async ({ data }) => {
   if (data.resume) args.push("--resume", at("snapshot.zst"));
   try {
     run = start({
-      wasm: at("emulator/puy-arm.wasm"),
-      payload: at("emulator/puy-arm.puyc"),
+      wasm: at("emulator/puy-a64.wasm"),
+      payload: at("emulator/puy-a64.puyc"),
       args,
       stdin: { pipe: true },
       onStdout: (output) => postMessage({ output }),
