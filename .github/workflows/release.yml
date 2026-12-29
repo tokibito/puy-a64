@@ -73,14 +73,14 @@ jobs:
           mkdir -p dist/zip
           for target in linux-x64 linux-arm64; do
             puy build --target "$target"
-            folder="dist/zip/puy-arm-$TAG-$target"
+            folder="dist/zip/puy-a64-$TAG-$target"
             mkdir -p "$folder"
-            cp "dist/$target/puy-arm" README.md LICENSE "$folder/"
+            cp "dist/$target/puy-a64" README.md LICENSE "$folder/"
             # The executable contains the runtime of Puy
             puy licenses --with-text --include-toolchain --target "$target" > "$folder/THIRD-PARTY-LICENSES.txt"
-            (cd dist/zip && zip -qr "puy-arm-$TAG-$target.zip" "puy-arm-$TAG-$target")
+            (cd dist/zip && zip -qr "puy-a64-$TAG-$target.zip" "puy-a64-$TAG-$target")
           done
-          (cd site && zip -qr "../dist/zip/puy-arm-$TAG-site.zip" .)
+          (cd site && zip -qr "../dist/zip/puy-a64-$TAG-site.zip" .)
           gh release upload "$TAG" dist/zip/*.zip --clobber
       - name: Hand the site to Pages
         uses: actions/upload-pages-artifact@v5

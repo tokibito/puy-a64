@@ -170,8 +170,8 @@ begin
   T.Cells('#address-cells', [1]);
   T.Cells('#size-cells', [1]);
   T.Cells('interrupt-parent', [GicHandle]);
-  T.Text('compatible', 'puy-arm');
-  T.Text('model', 'puy-arm');
+  T.Text('compatible', 'puy-a64');
+  T.Text('model', 'puy-a64');
 
   T.BeginNode('chosen');
   T.Text('stdout-path', '/serial@9000000');

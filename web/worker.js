@@ -7,8 +7,8 @@ const at = (path) => new URL(path, import.meta.url).href;
 self.onmessage = async ({ data }) => {
   try {
     const { exitCode } = await start({
-      wasm: at("emulator/puy-arm.wasm"),
-      payload: at("emulator/puy-arm.puyc"),
+      wasm: at("emulator/puy-a64.wasm"),
+      payload: at("emulator/puy-a64.puyc"),
       args: [at("puy.zst"), data.source],
       onStdout: (output) => postMessage({ output }),
       onStderr: (error) => postMessage({ error }),

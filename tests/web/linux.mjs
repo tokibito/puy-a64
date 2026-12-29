@@ -1,17 +1,17 @@
 // Opens the page (site/, from scripts/build-site.sh) in a headless Chromium, served as plain files
-// under /puy-arm/, and uses Linux: node tests/web/linux.mjs
+// under /puy-a64/, and uses Linux: node tests/web/linux.mjs
 
 import { close, page, problems, traffic, url } from "./browser.mjs";
 
 let seen = 0;
 const expect = async (text, timeout = 60000) => {
   try {
-    await page.waitForFunction(([t, from]) => window.puyarm?.text.indexOf(t, from) >= 0, [text, seen], { timeout, polling: 20 });
+    await page.waitForFunction(([t, from]) => window.puya64?.text.indexOf(t, from) >= 0, [text, seen], { timeout, polling: 20 });
   } catch {
-    const all = await page.evaluate(() => window.puyarm?.text);
+    const all = await page.evaluate(() => window.puya64?.text);
     throw new Error(`no "${text}" after: ${JSON.stringify(all?.slice(seen))} ${problems.join("; ")}`);
   }
-  const all = await page.evaluate(() => window.puyarm.text);
+  const all = await page.evaluate(() => window.puya64.text);
   const from = seen;
   seen = all.indexOf(text, from) + text.length;
   return all.slice(from, seen);
@@ -74,7 +74,7 @@ try {
   if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT.replace(".png", "-puy.png") });
 
   // Linux goes on while the other view is shown, and its terminal keeps its size
-  const size = () => page.evaluate(() => `${window.puyarm.terminal.rows} ${window.puyarm.terminal.cols}`);
+  const size = () => page.evaluate(() => `${window.puya64.terminal.rows} ${window.puya64.terminal.cols}`);
   const sizeBefore = await size();
   await type("sleep 1; echo went on\n");
   await page.click('[data-view="program"]');
@@ -145,7 +145,7 @@ try {
   seen = 0;
   const pressed = Date.now();
   await page.click("#boot");
-  await page.waitForFunction(() => window.puyarm.text === "" || window.puyarm.text.includes("Linux version"));
+  await page.waitForFunction(() => window.puya64.text === "" || window.puya64.text.includes("Linux version"));
   await expect("Linux version");
   await expect("Run /init");
   await expect("# ", 120000);
@@ -154,10 +154,10 @@ try {
   await type("poweroff\n");
   await expect("Power down");
   await page.waitForFunction(() => document.getElementById("status").textContent === "電源が切れました");
-  console.log(`boot: ${(await page.evaluate(() => window.puyarm.report)).trim()}`);
+  console.log(`boot: ${(await page.evaluate(() => window.puya64.report)).trim()}`);
   check(await page.isVisible("#restart"), "nothing offers to start again");
   const versions = await page.textContent("#versions");
-  for (const name of ["puy-arm", "Puy", "Linux", "BusyBox", "musl", "xterm.js"]) check(versions.includes(name), versions);
+  for (const name of ["puy-a64", "Puy", "Linux", "BusyBox", "musl", "xterm.js"]) check(versions.includes(name), versions);
   seen = 0;
   await page.click("#restart");
   await page.waitForFunction(() => document.getElementById("status").dataset.state === "running");

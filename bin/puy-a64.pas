@@ -1,7 +1,7 @@
-program PuyArm;
+program PuyA64;
 
-// The command line of puy-arm: puy-arm [--stats] <program> [args...] runs a program, and
-// puy-arm --linux <kernel> [options] a whole computer (Arm.Linux)
+// The command line of puy-a64: puy-a64 [--stats] <program> [args...] runs a program, and
+// puy-a64 --linux <kernel> [options] a whole computer (Arm.Linux)
 
 uses
   Arm.Cpu,
@@ -20,7 +20,7 @@ uses
 
 const
   Usage =
-      'usage: puy-arm [--stats] <arm64 program> [arguments...]'#10'       puy-arm --linux <kernel image> [options]';
+      'usage: puy-a64 [--stats] <arm64 program> [arguments...]'#10'       puy-a64 --linux <kernel image> [options]';
 
 function IsProgram(const Path: string): Boolean;
 begin
@@ -94,14 +94,14 @@ begin
   Path := FindProgram(ParamStr(First));
   if Path = '' then
   begin
-    WriteLn(ErrOutput, 'puy-arm: no arm64 executable named ', ParamStr(First), ' in PATH');
+    WriteLn(ErrOutput, 'puy-a64: no arm64 executable named ', ParamStr(First), ' in PATH');
     Halt(127);
   end;
   for var I := First to ParamCount do
     Args := Args + [ParamStr(I)];
 
   // The guest writes only to the working directory and to this one (DECISIONS.md D-05)
-  var Temporary := TPath.Combine(TPath.GetTempPath, 'puy-arm-' + IntToStr(GetCurrentUser.UserId));
+  var Temporary := TPath.Combine(TPath.GetTempPath, 'puy-a64-' + IntToStr(GetCurrentUser.UserId));
   TDirectory.CreateDirectory(Temporary);
   Files := THostFiles.Create([TDirectory.GetCurrentDirectory, Temporary]);
   for var V in GetEnvironmentVariables do
@@ -133,9 +133,9 @@ begin
     on E: Exception do
     begin
       if Process = nil then
-        WriteLn(ErrOutput, 'puy-arm: ', E.Message)
+        WriteLn(ErrOutput, 'puy-a64: ', E.Message)
       else
-        WriteLn(ErrOutput, 'puy-arm: ', Process.Location, ': ', E.Message);
+        WriteLn(ErrOutput, 'puy-a64: ', Process.Location, ': ', E.Message);
       Code := 125;
     end;
   end;
@@ -145,7 +145,7 @@ begin
     WriteLn(
       ErrOutput,
       Format(
-        'puy-arm: %d instructions, %d ms, %.2f million/s, %d system calls, %d pages',
+        'puy-a64: %d instructions, %d ms, %.2f million/s, %d system calls, %d pages',
         [
           Process.Instructions,
           Milliseconds,

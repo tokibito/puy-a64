@@ -1,5 +1,5 @@
 // A program without an operating system, for the MMU, the exceptions, the interrupts and the
-// instructions that copy memory. It prints what it sees. puy-arm --linux and the machine `virt` of
+// instructions that copy memory. It prints what it sees. puy-a64 --linux and the machine `virt` of
 // qemu have the RAM, the GIC and the data register of the UART at the same addresses, so both must
 // print the same.
 typedef unsigned long u64;

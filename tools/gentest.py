@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes an assembly program that runs random variants of the instructions in
-tests/data/instructions.txt (what Puy uses) and families.txt (the rest of what puy-arm has) on random registers, and prints the registers after each one and the
+tests/data/instructions.txt (what Puy uses) and families.txt (the rest of what puy-a64 has) on random registers, and prints the registers after each one and the
 memory at the end: gentest.py <seed> <variants of each form> <output.S> <output.txt>
 
 The .txt names the instruction of each record. X0 to X25 are free; X26 is an index, X27 the

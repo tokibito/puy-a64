@@ -2,7 +2,7 @@ unit Arm.Snapshot;
 
 // The state of a machine as bytes, compressed with Zstandard. Inside:
 //
-//   8 bytes   the magic number 'PUYARMS1'
+//   8 bytes   the magic number 'PUYA64S1'
 //   4 bytes   the size of the RAM
 //   4 bytes   the count of the numbers of the state, then 8 bytes for each (TMachine.SaveState)
 //   4 bytes   the length of the text, then the text: the end of what the console showed
@@ -32,7 +32,7 @@ uses
   System.Generics.Collections;
 
 const
-  Magic = 'PUYARMS1';
+  Magic = 'PUYA64S1';
   PageBytes = 4096;
   PageWords = PageBytes div 8;
 
@@ -109,7 +109,7 @@ begin
   var Raw: TBytes;
   ZstdDecompress(Bytes, Raw);
   if (Length(Raw) < 24) or (TEncoding.UTF8.GetString(Copy(Raw, 0, 8)) <> Magic) then
-    raise ESnapshotError.Create('not a snapshot of this version of puy-arm');
+    raise ESnapshotError.Create('not a snapshot of this version of puy-a64');
   var At := 8;
   Result := TMachine.Create(Get32(Raw, At));
   var StateLength := Get32(Raw, At);

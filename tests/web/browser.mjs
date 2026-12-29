@@ -1,4 +1,4 @@
-// Serves site/ as plain files under /puy-arm/ and opens a headless Chromium.
+// Serves site/ as plain files under /puy-a64/ and opens a headless Chromium.
 //
 // Needs Playwright (`npm install playwright` with NODE_PATH, or a global one).
 
@@ -24,8 +24,8 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
   try {
-    if (!path.startsWith("/puy-arm/")) throw new Error("outside");
-    const name = normalize(path.slice("/puy-arm/".length) || "index.html");
+    if (!path.startsWith("/puy-a64/")) throw new Error("outside");
+    const name = normalize(path.slice("/puy-a64/".length) || "index.html");
     const bytes = await readFile(join(site, name));
     traffic.bytes += bytes.length;
     response.writeHead(200, { "Content-Type": types[extname(name)] ?? "application/octet-stream" });
@@ -35,7 +35,7 @@ const server = createServer(async (request, response) => {
   }
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-export const url = `http://127.0.0.1:${server.address().port}/puy-arm/`;
+export const url = `http://127.0.0.1:${server.address().port}/puy-a64/`;
 
 export const browser = await playwright.chromium.launch();
 export { playwright };

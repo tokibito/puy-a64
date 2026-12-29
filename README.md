@@ -1,4 +1,4 @@
-# puy-arm
+# puy-a64
 
 Object Pascal([Puy](https://github.com/puy-lang/puy))だけで書いた、arm64 のエミュレーター。動かし方は 2 つある。
 
@@ -10,12 +10,12 @@ Object Pascal([Puy](https://github.com/puy-lang/puy))だけで書いた、arm64 
 ```
 $ cat hello.pas
 program H; begin WriteLn('Hello'); end.
-$ puy-arm puy run hello.pas
+$ puy-a64 puy run hello.pas
 Hello
 ```
 
 ```
-$ puy-arm --linux images/linux.Image
+$ puy-a64 --linux images/linux.Image
 ~ # puy build primes.pas && ./primes
 ```
 
@@ -31,13 +31,13 @@ export PATH="$HOME/.puy/bin:$PATH"
 puy build
 scripts/fetch-puy.sh                               # arm64 版の puy を build/puy-arm64/ に取得
 export PATH="$PWD/dist/linux-x64:$PWD/build/puy-arm64:$PATH"
-puy-arm puy run tests/programs/hello.pas
-puy-arm --stats puy run tests/programs/calc.pas    # 終わりに命令数と速度を表示
+puy-a64 puy run tests/programs/hello.pas
+puy-a64 --stats puy run tests/programs/calc.pas    # 終わりに命令数と速度を表示
 ```
 
 - 名前だけを渡すと、`PATH` から arm64 の実行ファイルを探す。同じ名前の、この計算機用のものは飛ばす
 - 動かせるのは、静的リンクで固定アドレス(ET_EXEC)の実行ファイル
-- 読み取りはこの計算機のファイルをそのまま使う。書き込みは、作業ディレクトリと `<一時ディレクトリ>/puy-arm-<uid>/` の
+- 読み取りはこの計算機のファイルをそのまま使う。書き込みは、作業ディレクトリと `<一時ディレクトリ>/puy-a64-<uid>/` の
   下だけ。ゲストの `PUY_HOME` と `TMPDIR` もそこになる。信頼できないプログラムを閉じ込めるための仕組みではない
 - 実装のない命令やシステムコールに当たると、場所と番号を表示して、終了コード 125 で止まる
 
@@ -46,10 +46,10 @@ puy-arm --stats puy run tests/programs/calc.pas    # 終わりに命令数と速
 イメージはリポジトリに入れていない。Releases の `linux.Image` を `images/` に置く(自分で作る方法は下にある)。
 
 ```
-puy-arm --linux images/linux.Image                                     # 起動する
-puy-arm --linux images/linux.Image --until '~ # ' --save booted.zst    # プロンプトが出たところを保存する
-puy-arm --linux --resume booted.zst                                    # そこから続ける
-puy-arm --linux --help
+puy-a64 --linux images/linux.Image                                     # 起動する
+puy-a64 --linux images/linux.Image --until '~ # ' --save booted.zst    # プロンプトが出たところを保存する
+puy-a64 --linux --resume booted.zst                                    # そこから続ける
+puy-a64 --linux --help
 ```
 
 端末では Ctrl+A x で終わる。`poweroff` でも終わる。RAM は 256 MiB(`--memory` で変更)。ホームディレクトリに `hello.pas`、
@@ -122,12 +122,12 @@ Buildroot で作る(4 コアで約 40 分)。`build/release/` に次のものが
 1. Settings → Pages → Build and deployment の Source を「GitHub Actions」にする
 2. Settings → Environments → `github-pages` → Deployment branches and tags に、タグの規則 `v*` を加える
 
-**イメージを変えないとき:** `puy.toml` のバージョンを上げ、`v0.2.1` のようなタグでリリースを公開する。ファイルの添付は
+**イメージを変えないとき:** `puy.toml` のバージョンを上げ、`v0.3.1` のようなタグでリリースを公開する。ファイルの添付は
 要らない。`.github/workflows/release.yml` が、`image/RELEASE` に書いたリリースからイメージを取得してテストし、実行ファイルと
 サイトの zip を新しいリリースに添付して、Pages にデプロイする。「プログラム」の画面で動かす arm64 版の `puy` は、Puy の公式
 リリースから取得し、SHA-256 を確かめる。
 
-**イメージを変えるとき(v0.2.0 の最初の公開も):**
+**イメージを変えるとき(v0.3.0 の公開も):**
 
 1. `image/RELEASE` を新しいタグに、`puy.toml` のバージョンも合わせて変え、main に入れる
 2. Actions の「Image」を手で実行する。イメージを作って動かし、必要なファイルをすべて添付した下書きのリリースができる
@@ -136,7 +136,7 @@ Buildroot で作る(4 コアで約 40 分)。`build/release/` に次のものが
 手元で作るなら、`image/build.sh` の後、`build/release/` のファイルを**すべて**下書きに添付する。
 
 ```
-gh release create v0.2.0 --draft --title v0.2.0 build/release/*
+gh release create v0.3.0 --draft --title v0.3.0 build/release/*
 ```
 
 大きいファイルは Releases だけに置く。Actions の artifact は、Pages が必要とするサイト一式(約 45 MB)だけで、
@@ -146,7 +146,7 @@ gh release create v0.2.0 --draft --title v0.2.0 build/release/*
 
 ## ライセンス
 
-puy-arm は MIT(`LICENSE`)。リポジトリに `puy` の実行ファイルは入れていない。配布物には次のものが入る。
+puy-a64 は MIT(`LICENSE`)。リポジトリに `puy` の実行ファイルは入れていない。配布物には次のものが入る。
 
 | 配布物 | 入っているもの | 表示 |
 | --- | --- | --- |
@@ -160,11 +160,13 @@ puy-arm は MIT(`LICENSE`)。リポジトリに `puy` の実行ファイルは�
 - Puy は MIT。実行環境に含まれる第三者のものの表示は、`puy licenses --with-text --include-toolchain` で書き出す。
   arm64 版の `puy` の表示は、公式アーカイブの `NOTICE` と `THIRD-PARTY-NOTICES` を写す
 - qemu と gcc はテストで使うだけで、配布しない
+- 仕様書との関係、特許、商標については [LEGAL.md](LEGAL.md)(英語)にまとめた。Arm Limited とは関係のない、非公式のプロジェクト
 
 | 文書 | 内容 |
 | --- | --- |
 | [REPORT.md](REPORT.md) | 到達点、性能、Puy の評価 |
 | [FRICTION.md](FRICTION.md) | Puy の不具合、不足、遅い箇所(再現コード付き) |
 | [DECISIONS.md](DECISIONS.md) | 実装の判断 |
+| [LEGAL.md](LEGAL.md) | ライセンス、特許、商標(英語) |
 | [LATER.md](LATER.md) | やらなかったこと |
 | [PROGRESS.md](PROGRESS.md) | 各段階の時刻 |

@@ -1,6 +1,6 @@
 unit Arm.Programs_test;
 
-// Static programs from gcc, and what puy-arm refuses.
+// Static programs from gcc, and what puy-a64 refuses.
 
 interface
 
@@ -39,7 +39,7 @@ end;
 [Test]
 procedure WritesOnlyBelowTheAllowedDirectories;
 begin
-  var Outside := '/tmp/puy-arm-outside-' + IntToStr(Random(1000000000));
+  var Outside := '/tmp/puy-a64-outside-' + IntToStr(Random(1000000000));
   var Inside := 'build/tests/written';
   var Output := RunEmulator([Programs + 'files', Inside, Outside, 'build/../../outside']);
   Assert(Output.StdoutText = 'written'#10'refused'#10'refused'#10, Output.StdoutText);

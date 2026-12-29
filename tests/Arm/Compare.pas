@@ -1,6 +1,6 @@
 unit Arm.Compare;
 
-// Runs the built puy-arm, and qemu on the same guest program.
+// Runs the built puy-a64, and qemu on the same guest program.
 
 interface
 
@@ -9,7 +9,7 @@ uses
   System.SysUtils;
 
 const
-  Emulator = 'dist/linux-x64/puy-arm';
+  Emulator = 'dist/linux-x64/puy-a64';
   Programs = 'build/tests/';
   PuyFolder = 'build/puy-arm64';
 
@@ -73,7 +73,7 @@ procedure CheckProgram(const Name: string);
 begin
   Need(PuyFolder + '/puy', 'scripts/fetch-puy.sh');
   var Args: TArray<string> := [PuyFolder + '/puy', 'run', 'tests/programs/' + Name + '.pas'];
-  // puy-arm keeps the cache of the guest in the directory for temporary files
+  // puy-a64 keeps the cache of the guest in the directory for temporary files
   var Folder := TPath.GetFullPath('build/tests/temporary-' + TPath.GetFileName(Name));
   if TDirectory.Exists(Folder) then
     TDirectory.Delete(Folder, True);

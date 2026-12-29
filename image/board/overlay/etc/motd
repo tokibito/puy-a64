@@ -1,5 +1,5 @@
 
-  arm64 Linux on puy-arm, with the arm64 release of Puy. Try:
+  arm64 Linux on puy-a64, with the arm64 release of Puy. Try:
 
     puy run hello.pas
     puy build primes.pas && ./primes

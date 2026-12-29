@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#171a21">
 <meta name="description" content="Object Pascal(Puy)だけで書いた arm64 エミュレーター。ブラウザーの中で本物の Linux と Puy が動きます。">
-<title>puy-arm: ブラウザーで動く arm64 Linux と Puy</title>
+<title>puy-a64: ブラウザーで動く arm64 Linux と Puy</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -17,7 +17,7 @@
 </head>
 <body>
 <header>
-  <h1><img src="icon.svg" alt="" width="24" height="24"><span>puy-arm</span></h1>
+  <h1><img src="icon.svg" alt="" width="24" height="24"><span>puy-a64</span></h1>
   <nav aria-label="画面">
     <a href="#linux" data-view="linux" aria-current="page">Linux</a>
     <a href="#program" data-view="program">プログラム</a>
@@ -91,7 +91,7 @@
     <p>Linux を起動せずに、arm64 版の <code>puy</code> だけでプログラムを 1 つ動かします。実装しているのは、試したプログラムが使った命令とシステムコールだけです。足りないもの(<code>Sleep</code> や通信など)に当たると、それを表示して止まります。標準入力は空です。</p>
     <h3>バージョンとライセンス</h3>
     <ul id="versions"></ul>
-    <p id="sources">イメージ(Linux、BusyBox、musl)に対応するソースコード一式とビルドの設定は、<a id="source-code" href="https://github.com/tokibito/puy-arm/releases">リリースの linux-sources.tar</a> にあります。</p>
+    <p id="sources">イメージ(Linux、BusyBox、musl)に対応するソースコード一式とビルドの設定は、<a id="source-code" href="https://github.com/tokibito/puy-a64/releases">リリースの linux-sources.tar</a> にあります。</p>
   </div>
 </dialog>
 </body>
