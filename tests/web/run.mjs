@@ -1,4 +1,4 @@
-// Opens the page (site/, from scripts/build-site.sh) in a headless Chromium, served as plain files
+// Opens the view that runs one program (site/, from scripts/build-site.sh) in a headless Chromium, served as plain files
 // under /puy-arm/, and runs programs: node tests/web/run.mjs
 
 import { close, page, problems, url } from "./browser.mjs";
@@ -9,16 +9,17 @@ const check = (ok, what) => {
 const run = async () => {
   await page.click("#run");
   await page.waitForFunction(() => !document.getElementById("run").disabled, null, { timeout: 60000 });
-  return { output: await page.innerText("#output"), status: await page.innerText("#status") };
+  return { output: await page.innerText("#output"), status: await page.innerText("#program-status") };
 };
 
 try {
   // The button waits for the page to be ready, however slow a file is
-  await page.route("**/site.json", async (route) => {
+  await page.route("**/program.js", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 500));
     await route.continue();
   });
-  await page.goto(url);
+  await page.goto(`${url}#program`, { waitUntil: "commit" });
+  await page.waitForSelector("#run", { state: "attached" });
   check(await page.isDisabled("#run"), "the button works before the page is ready");
   const hello = await run();
   check(hello.output.trim() === "Hello" && hello.status.includes("終了コード 0"), JSON.stringify(hello));
@@ -38,11 +39,12 @@ try {
   await page.waitForTimeout(2000);
   check(await page.isEnabled("#stop"), `it ended: ${await page.innerText("#output")}`);
   await page.click("#stop");
-  check((await page.innerText("#status")) === "止めました", "the run did not stop");
+  check((await page.innerText("#program-status")) === "止めました", "the run did not stop");
 
+  check((await page.evaluate(() => window.puyarm.startedAt)) === 0, "Linux was started without being shown");
   const links = await page.$$eval("#versions a", (all) => all.map((a) => a.href));
   const texts = links.filter((link) => link.startsWith(url));
-  check(texts.length === 5, `${texts.length} license texts`);
+  check(texts.length === 10, `${texts.length} license texts`);
   for (const link of texts) {
     const size = await page.evaluate(async (l) => (await (await fetch(l)).text()).length, link);
     check(size > 500, `${link} is empty`);
@@ -51,9 +53,9 @@ try {
   if (process.env.SCREENSHOT) {
     await page.selectOption("#sample", "計算と文字列");
     await run();
-    await page.screenshot({ path: process.env.SCREENSHOT, fullPage: true });
+    await page.screenshot({ path: process.env.SCREENSHOT });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.screenshot({ path: process.env.SCREENSHOT.replace(".png", "-phone.png"), fullPage: true });
+    await page.screenshot({ path: process.env.SCREENSHOT.replace(".png", "-phone.png") });
   }
   console.log("ok");
 } catch (e) {

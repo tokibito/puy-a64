@@ -1,36 +1,27 @@
-// The page with Linux: a terminal (xterm.js) for the emulator, which runs in a Worker (linux-worker.js)
+// The view with Linux: a terminal (xterm.js) for the emulator, which runs in a Worker (linux-worker.js)
 // so that the page answers at once whatever the guest does.
-
-import { listVersions } from "./versions.js";
 
 const $ = (id) => document.getElementById(id);
 const { Terminal } = window;
 const { FitAddon } = window.FitAddon;
 
-const site = await (await fetch("site.json")).json();
-listVersions($("versions"), site.versions);
-if (site.sources) {
-  $("source").href = site.sources;
-} else {
-  $("sources").textContent =
-    "手元のイメージで作ったサイトです。対応するソースコードを用意していないので、公開しないでください。";
-}
-
 const touch = matchMedia("(pointer: coarse)").matches;
-const terminal = new Terminal({ cursorBlink: true, fontSize: touch ? 13 : 14, scrollback: 5000 });
+const terminal = new Terminal({
+  cursorBlink: true,
+  fontFamily: 'ui-monospace, "Cascadia Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace',
+  fontSize: touch ? 13 : 14,
+  scrollback: 5000,
+  theme: { background: "#0c0e12", foreground: "#d7dae0", cursor: "#8ab8ff", selectionBackground: "#3a4d70" },
+});
 const fit = new FitAddon();
 terminal.loadAddon(fit);
-terminal.open($("terminal"));
-fit.fit();
 let fitting = 0;
-new ResizeObserver(() => {
-  clearTimeout(fitting);
-  // The keyboard of a phone comes up in steps
-  fitting = setTimeout(() => {
-    fit.fit();
-    tellSize();
-  }, 100);
-}).observe($("terminal"));
+
+function fitTerminal() {
+  if ($("view-linux").inert) return; // the other view is shown
+  fit.fit();
+  tellSize();
+}
 
 const encoder = new TextEncoder();
 let worker = null;
@@ -78,6 +69,14 @@ function show(output) {
   }
 }
 
+function setStatus(state, text) {
+  $("status").dataset.state = state;
+  $("status").textContent = text;
+  $("loading").hidden = state !== "loading";
+  $("stopped").hidden = state !== "stopped";
+  $("stopped-text").textContent = text;
+}
+
 // What the tests and the measurements read
 const page = (window.puyarm = { terminal, text: "", startedAt: 0, firstOutputAt: 0, report: "" });
 
@@ -94,25 +93,25 @@ function start(resume) {
   waiting = [];
   typed = false;
   clearTimeout(tellingTimer);
-  $("status").textContent = "読み込んでいます…";
+  setStatus("loading", "読み込んでいます…");
   worker = new Worker("linux-worker.js", { type: "module" });
   worker.onmessage = ({ data }) => {
     if (data.output !== undefined) {
       if (page.firstOutputAt === 0) {
         page.firstOutputAt = performance.now();
-        $("status").textContent = "動いています";
+        setStatus("running", "動いています");
       }
       show(data.output);
     } else if (data.error !== undefined) {
       page.report += data.error;
     } else {
       running = false;
-      $("status").textContent = data.failure ?? "電源が切れました";
+      setStatus("stopped", data.failure ?? "電源が切れました");
     }
   };
   worker.onerror = (e) => {
     running = false;
-    $("status").textContent = `動かせませんでした: ${e.message}`;
+    setStatus("stopped", `動かせませんでした: ${e.message}`);
   };
   worker.postMessage({ resume });
   // On a phone this would bring the keyboard up over the page
@@ -155,6 +154,53 @@ terminal.onData((text) => {
 });
 terminal.onBinary((text) => send(Uint8Array.from(text, (c) => c.charCodeAt(0))));
 
-$("boot").addEventListener("click", () => start(false));
-$("resume").addEventListener("click", () => start(true));
-start(!new URLSearchParams(location.search).has("boot"));
+const restart = (resume) => {
+  $("actions").hidePopover?.();
+  start(resume);
+};
+// xterm.js does not scroll with a finger
+let finger = null;
+$("terminal").addEventListener("touchstart", ({ touches }) => {
+  finger = touches.length === 1 ? touches[0].clientY : null;
+}, { passive: true, capture: true });
+$("terminal").addEventListener("touchmove", (e) => {
+  if (finger === null || e.touches.length !== 1) return;
+  const height = $("terminal").querySelector(".xterm-screen").clientHeight / terminal.rows;
+  const lines = Math.trunc((finger - e.touches[0].clientY) / height);
+  if (lines === 0) return;
+  finger -= lines * height;
+  terminal.scrollLines(lines);
+}, { passive: true, capture: true });
+
+$("boot").addEventListener("click", () => restart(false));
+$("resume").addEventListener("click", () => restart(true));
+$("restart").addEventListener("click", () => restart(true));
+
+let opened = false;
+
+// Called whenever the view is shown; the first time it starts Linux
+export function openLinux() {
+  if (opened) {
+    fitTerminal();
+    if (!touch) terminal.focus();
+    return;
+  }
+  opened = true;
+  terminal.open($("terminal"));
+  fitTerminal();
+  new ResizeObserver(() => {
+    clearTimeout(fitting);
+    // The keyboard of a phone comes up in steps
+    fitting = setTimeout(fitTerminal, 100);
+  }).observe($("terminal"));
+  start(!new URLSearchParams(location.search).has("boot"));
+}
+
+// Whether the shell waits for a command and nothing has been typed yet
+export const takesCommand = () => running && !typed && prompt.test(page.text.slice(-200));
+
+export function runExample(line) {
+  if (!takesCommand()) return;
+  send(encoder.encode(`${line}\n`));
+  if (!touch) terminal.focus();
+}

@@ -2,31 +2,97 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>puy-arm: ブラウザーで動く arm64 版 Puy</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#171a21">
+<meta name="description" content="Object Pascal(Puy)だけで書いた arm64 エミュレーター。ブラウザーの中で本物の Linux と Puy が動きます。">
+<title>puy-arm: ブラウザーで動く arm64 Linux と Puy</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="xterm/xterm.css">
 <link rel="stylesheet" href="style.css">
+<script src="xterm/xterm.js" defer></script>
+<script src="xterm/addon-fit.js" defer></script>
 <script src="app.js" type="module"></script>
 </head>
 <body>
-<main>
-  <h1>puy-arm</h1>
-  <nav aria-label="ページ"><a href="./" aria-current="page">プログラムを 1 つ動かす</a><a href="linux.html">Linux を動かす</a></nav>
-  <p>Object Pascal(<a href="https://github.com/puy-lang/puy">Puy</a>)だけで書いた arm64 Linux のユーザーモードエミュレーターです。公式リリースの arm64 Linux 版 <code>puy</code> を無改造で動かし、下のプログラムをコンパイルして実行します。すべてブラウザーの中で動きます。</p>
-  <div class="bar">
-    <label for="sample">例</label>
-    <select id="sample"></select>
-    <button id="run" type="button" disabled>実行</button>
+<header>
+  <h1><img src="icon.svg" alt="" width="24" height="24"><span>puy-arm</span></h1>
+  <nav aria-label="画面">
+    <a href="#linux" data-view="linux" aria-current="page">Linux</a>
+    <a href="#program" data-view="program">プログラム</a>
+  </nav>
+  <span id="status" role="status" data-state="loading">読み込んでいます…</span>
+  <button id="more" class="icon" type="button" popovertarget="actions" aria-label="Linux の操作">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>
+  </button>
+  <div id="actions" popover>
+    <button id="resume" type="button">起動済みの状態に戻す</button>
+    <button id="boot" type="button">最初から起動する</button>
+  </div>
+  <button id="about-open" class="icon" type="button" aria-label="使い方と情報">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg>
+  </button>
+</header>
+
+<main id="view-linux">
+  <div id="screen">
+    <div id="terminal"></div>
+    <div id="loading"><span class="spinner"></span>Linux を読み込んでいます…</div>
+  </div>
+  <div id="stopped" hidden>
+    <span id="stopped-text"></span>
+    <button id="restart" class="primary" type="button">もう一度起動</button>
+  </div>
+  <div id="keys" role="toolbar" aria-label="キー">
+    <button type="button" data-key="esc">Esc</button>
+    <button type="button" data-key="tab">Tab</button>
+    <button type="button" data-key="ctrl" aria-pressed="false">Ctrl</button>
+    <button type="button" data-key="left" aria-label="左">←</button>
+    <button type="button" data-key="down" aria-label="下">↓</button>
+    <button type="button" data-key="up" aria-label="上">↑</button>
+    <button type="button" data-key="right" aria-label="右">→</button>
+  </div>
+</main>
+
+<main id="view-program" hidden>
+  <div id="tools">
+    <select id="sample" aria-label="例"></select>
+    <button id="run" class="primary" type="button" disabled>実行</button>
     <button id="stop" type="button" disabled>止める</button>
   </div>
-  <label for="source" class="caption">main.pas</label>
-  <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16"></textarea>
-  <p id="status" role="status">準備しています…</p>
-  <pre id="output" tabindex="0" aria-label="出力"></pre>
-  <p class="note">エミュレーターなので、標準ライブラリを多く使うプログラムはコンパイルに数秒から十数秒かかります。実装しているのは、試したプログラムが使った命令とシステムコールだけです。足りないもの(<code>Sleep</code> や通信など)に当たると、それを表示して止まります。標準入力は空です。</p>
+  <section id="editor">
+    <label for="source" class="caption">main.pas</label>
+    <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea>
+  </section>
+  <section id="result">
+    <div class="caption"><span>出力</span><span id="program-status" role="status">準備しています…</span></div>
+    <pre id="output" tabindex="0" aria-label="出力"></pre>
+  </section>
 </main>
-<footer>
-  <h2>バージョンとライセンス</h2>
-  <ul id="versions"></ul>
-</footer>
+
+<dialog id="about" aria-labelledby="about-title">
+  <div class="title">
+    <h2 id="about-title">使い方と情報</h2>
+    <form method="dialog"><button class="icon" aria-label="閉じる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
+  </div>
+  <div class="content">
+    <p>Object Pascal(<a href="https://github.com/puy-lang/puy">Puy</a>)だけで書いた arm64 エミュレーターです。すべてブラウザーの中で動き、変更は保存されません。</p>
+    <h3>Linux</h3>
+    <p>本物の Linux が動いています。中には公式リリースの arm64 Linux 版 <code>puy</code> が入っていて、コンパイルもビルドもできます。標準ライブラリを多く使うプログラムのコンパイルには、数秒から十数秒かかります。ほかの OS 向けのビルド(<code>--target</code>)は、ネットワークがないのでできません。</p>
+    <p>押すと端末で実行します。</p>
+    <div id="examples">
+      <button type="button">puy run hello.pas</button>
+      <button type="button">puy build primes.pas &amp;&amp; ./primes</button>
+      <button type="button">(cd greeting &amp;&amp; puy test &amp;&amp; puy build)</button>
+    </div>
+    <p id="examples-wait" hidden>端末がコマンドを待っているときに使えます。</p>
+    <h3>プログラム</h3>
+    <p>Linux を起動せずに、arm64 版の <code>puy</code> だけでプログラムを 1 つ動かします。実装しているのは、試したプログラムが使った命令とシステムコールだけです。足りないもの(<code>Sleep</code> や通信など)に当たると、それを表示して止まります。標準入力は空です。</p>
+    <h3>バージョンとライセンス</h3>
+    <ul id="versions"></ul>
+    <p id="sources">イメージ(Linux、BusyBox、musl)に対応するソースコード一式とビルドの設定は、<a id="source-code" href="https://github.com/tokibito/puy-arm/releases">リリースの linux-sources.tar</a> にあります。</p>
+  </div>
+</dialog>
 </body>
 </html>
