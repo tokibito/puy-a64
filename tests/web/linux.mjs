@@ -36,7 +36,7 @@ const useShell = async () => {
 try {
   // The snapshot, which the page goes on from by itself
   const opened = Date.now();
-  await page.goto(`${url}linux.html`);
+  await page.goto(url);
   // The console of the snapshot is written at once, so the prompt is live when a command answers
   await expect("# ");
   const prompt = Date.now() - opened;
@@ -71,7 +71,31 @@ try {
   await timed("puy build", "built `dist/linux-arm64/greeting`");
   await timed("dist/linux-arm64/greeting Puy", "Hello, Puy!");
   await timed("cd", "");
-  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT.replace(".png", "-puy.png"), fullPage: true });
+  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT.replace(".png", "-puy.png") });
+
+  // Linux goes on while the other view is shown, and its terminal keeps its size
+  const size = () => page.evaluate(() => `${window.puyarm.terminal.rows} ${window.puyarm.terminal.cols}`);
+  const sizeBefore = await size();
+  await type("sleep 1; echo went on\n");
+  await page.click('[data-view="program"]');
+  await page.waitForSelector("#source", { state: "visible", timeout: 5000 });
+  await page.waitForSelector("#terminal", { state: "hidden", timeout: 5000 });
+  await expect("\r\nwent on\r\n");
+  await page.waitForTimeout(300);
+  await page.click('[data-view="linux"]');
+  await page.waitForSelector("#terminal", { state: "visible", timeout: 5000 });
+  check((await size()) === sizeBefore, `the terminal was ${sizeBefore} and is ${await size()}`);
+
+  // An example of the dialog
+  await page.click("#about-open");
+  await page.click("#examples button:first-child");
+  await expect("puy run hello.pas\r\n");
+  await expect("Hello\r\n");
+  await expect("# ");
+  await page.click("#about-open");
+  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT.replace(".png", "-about.png") });
+  await page.keyboard.press("Escape");
+  await page.focus("#terminal textarea");
 
   // The page answers while the guest is busy
   await type("i=0; while [ $i -lt 3000 ]; do i=$((i+1)); done; echo $i\n");
@@ -131,10 +155,16 @@ try {
   await expect("Power down");
   await page.waitForFunction(() => document.getElementById("status").textContent === "電源が切れました");
   console.log(`boot: ${(await page.evaluate(() => window.puyarm.report)).trim()}`);
-  const versions = await page.innerText("#versions");
+  check(await page.isVisible("#restart"), "nothing offers to start again");
+  const versions = await page.textContent("#versions");
   for (const name of ["puy-arm", "Puy", "Linux", "BusyBox", "musl", "xterm.js"]) check(versions.includes(name), versions);
+  seen = 0;
+  await page.click("#restart");
+  await page.waitForFunction(() => document.getElementById("status").dataset.state === "running");
+  await page.goto(`${url}linux.html?boot`);
+  await page.waitForURL(`${url}?boot`);
   check(problems.length === 0, problems.join("; "));
-  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT, fullPage: true });
+  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
   console.log("ok");
 } catch (e) {
   console.error(e.message);

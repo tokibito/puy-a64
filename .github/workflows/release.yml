@@ -3,7 +3,7 @@ name: Release
 # Runs when a release is published: it tests, attaches the executables and the site to that
 # release, and deploys the site to GitHub Pages. The image of Linux comes from the release that
 # image/RELEASE names, which holds everything image/build.sh makes: the image, its license texts and
-# its source code (README.md). The arm64 `puy` that the other page runs comes from the official
+# its source code (README.md). The arm64 `puy` that the view for one program runs comes from the official
 # release of Puy (scripts/fetch-puy.sh checks its SHA-256).
 #
 # Big files go to the release, not to artifacts. Pages takes its files as an artifact, though: it

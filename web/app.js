@@ -1,102 +1,63 @@
-// The page of puy-arm. Each run has a Worker of its own (worker.js), so it can be stopped.
+// The frame of the app: the two views, the dialog, and the height of the screen. Both views stay in
+// one page, so Linux goes on while the other one is shown.
 
+import { openLinux, runExample, takesCommand } from "./linux.js";
 import { listVersions } from "./versions.js";
+import "./program.js";
 
 const $ = (id) => document.getElementById(id);
 
-const samples = {
-  Hello: "program H; begin WriteLn('Hello'); end.\n",
-  "計算と文字列": `program Primes;
-
-function IsPrime(N: Integer): Boolean;
-begin
-  var D := 2;
-  while D * D <= N do
-  begin
-    if N mod D = 0 then
-      Exit(False);
-    Inc(D);
-  end;
-  Result := N > 1;
-end;
-
-begin
-  var Line := '';
-  var Count := 0;
-  for var I := 1 to 60 do
-    if IsPrime(I) then
-    begin
-      Line := Line + '*';
-      Inc(Count);
-      WriteLn(Line, ' ', I);
-    end;
-  WriteLn(Count, ' primes');
-end.
-`,
-  "コンパイルエラー": "program Broken;\nbegin\n  WriteLn(Missing);\nend.\n",
-};
-
-listVersions($("versions"), (await (await fetch("site.json")).json()).versions.filter(({ linux }) => !linux));
-
-for (const name of Object.keys(samples)) $("sample").add(new Option(name));
-const showSample = () => ($("source").value = samples[$("sample").value]);
-$("sample").addEventListener("change", showSample);
-showSample();
-
-let worker = null;
-let timer = 0;
-let statistics = "";
-
-function finish(message) {
-  worker?.terminate();
-  worker = null;
-  clearInterval(timer);
-  $("run").disabled = false;
-  $("stop").disabled = true;
-  $("status").textContent = message;
+// The keyboard of iOS covers the page instead of resizing it, and may scroll it
+const { visualViewport } = window;
+function followScreen() {
+  if (visualViewport.scale > 1.01) return; // zoomed in by the user
+  const { style } = document.documentElement;
+  style.setProperty("--height", `${visualViewport.height}px`);
+  style.setProperty("--top", `${visualViewport.offsetTop}px`);
+}
+if (visualViewport) {
+  visualViewport.addEventListener("resize", followScreen);
+  visualViewport.addEventListener("scroll", followScreen);
+  followScreen();
 }
 
-function show(text, isError) {
-  const part = document.createElement("span");
-  if (isError) part.className = "error";
-  part.textContent = text;
-  $("output").append(part);
+function showView() {
+  const name = location.hash === "#program" ? "program" : "linux";
+  document.body.dataset.view = name;
+  for (const link of document.querySelectorAll("nav a")) {
+    if (link.dataset.view === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  $("view-program").hidden = name !== "program";
+  // xterm.js stops drawing without a layout and then takes a wrong size, so this one keeps its own
+  $("view-linux").inert = name !== "linux";
+  // Linux, which is big, is not loaded before it is looked at
+  if (name === "linux") openLinux();
 }
+window.addEventListener("hashchange", showView);
+showView();
 
-$("run").addEventListener("click", () => {
-  $("output").replaceChildren();
-  $("run").disabled = true;
-  $("stop").disabled = false;
-  statistics = "";
-  const startedAt = performance.now();
-  const tick = () => {
-    $("status").textContent = `動いています… ${Math.floor((performance.now() - startedAt) / 1000)} 秒`;
-  };
-  tick();
-  timer = setInterval(tick, 1000);
-  worker = new Worker("worker.js", { type: "module" });
-  worker.onmessage = ({ data }) => {
-    if (data.output !== undefined) {
-      show(data.output, false);
-    } else if (data.error !== undefined) {
-      // The last line of the emulator tells how much it did
-      const match = data.error.match(/puy-arm: (\d+) instructions, (\d+) ms.*\n/);
-      if (match) {
-        statistics = `、${Number(match[1]).toLocaleString("ja")} 命令、${(match[2] / 1000).toFixed(1)} 秒`;
-        data.error = data.error.replace(match[0], "");
-      }
-      if (data.error) show(data.error, true);
-    } else if (data.failure !== undefined) {
-      finish(`動かせませんでした: ${data.failure}`);
-    } else {
-      finish(`終わりました(終了コード ${data.exitCode}${statistics})`);
-    }
-  };
-  worker.onerror = (e) => finish(`動かせませんでした: ${e.message}`);
-  worker.postMessage({ source: $("source").value });
+const about = $("about");
+$("about-open").addEventListener("click", () => {
+  const ready = takesCommand();
+  for (const button of $("examples").children) button.disabled = !ready;
+  $("examples-wait").hidden = ready;
+  about.showModal();
 });
-$("stop").addEventListener("click", () => finish("止めました"));
+// The backdrop belongs to the dialog; what is in it covers the rest
+about.addEventListener("click", ({ target }) => target === about && about.close());
+$("examples").addEventListener("click", ({ target }) => {
+  if (target.localName !== "button") return;
+  about.close();
+  location.hash = "#linux";
+  runExample(target.textContent);
+});
 
-// Only now does the button do something
-$("run").disabled = false;
-$("status").textContent = "「実行」を押すと、約 11 MB を読み込んで始めます。";
+const site = await (await fetch("site.json")).json();
+listVersions($("versions"), site.versions);
+if (site.sources) {
+  $("source-code").href = site.sources;
+} else {
+  $("sources").textContent =
+    "手元のイメージで作ったサイトです。対応するソースコードを用意していないので、公開しないでください。";
+}

@@ -79,7 +79,7 @@ puy-arm --linux --help
 | `src/Arm/Boot.pas`、`DeviceTree.pas` | カーネルの配置とデバイスツリー |
 | `src/Arm/Snapshot.pas`、`Session.pas`、`Linux.pas` | スナップショット、端末との接続、`--linux` の引数 |
 | `image/` | イメージの設定(Buildroot) |
-| `web/` | 2 つのページ。エミュレーターは Worker で動く |
+| `web/` | 1 ページのアプリ。「Linux」と「プログラム」(`#program`)の 2 画面を切り替える。エミュレーターは Worker で動く |
 
 コンピューターのアドレスは QEMU の `virt` に合わせた: GIC 0x08000000、UART 0x09000000(こちらは 16550)、時計 0x09010000、
 RAM 0x40000000 から。電源は PSCI(HVC)。
@@ -92,7 +92,7 @@ scripts/build-tests.sh          # 比較に使うゲストのプログラムを�
 puy build && puy test           # qemu と結果を比べる。Linux のテストには images/linux.Image が要る
 scripts/build-site.sh           # site/ に静的ファイル一式を作る
 node tests/web/run.mjs          # Playwright が要る。ブラウザーで操作する
-node tests/web/linux.mjs        # Linux のページで puy、vi、起動から電源断まで
+node tests/web/linux.mjs        # Linux の画面で puy、vi、起動から電源断まで
 node tests/web/mobile.mjs       # スマートフォンの画面で操作する
 ```
 
@@ -124,7 +124,7 @@ Buildroot で作る(4 コアで約 40 分)。`build/release/` に次のものが
 
 **イメージを変えないとき:** `puy.toml` のバージョンを上げ、`v0.2.1` のようなタグでリリースを公開する。ファイルの添付は
 要らない。`.github/workflows/release.yml` が、`image/RELEASE` に書いたリリースからイメージを取得してテストし、実行ファイルと
-サイトの zip を新しいリリースに添付して、Pages にデプロイする。もう 1 つのページで動かす arm64 版の `puy` は、Puy の公式
+サイトの zip を新しいリリースに添付して、Pages にデプロイする。「プログラム」の画面で動かす arm64 版の `puy` は、Puy の公式
 リリースから取得し、SHA-256 を確かめる。
 
 **イメージを変えるとき(v0.2.0 の最初の公開も):**

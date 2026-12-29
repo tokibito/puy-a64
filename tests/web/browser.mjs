@@ -19,7 +19,7 @@ try {
 
 const site = fileURLToPath(new URL("../../site/", import.meta.url));
 export const traffic = { bytes: 0 };
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".wasm": "application/wasm" };
 // No headers but the type, as any static server sends
 const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);

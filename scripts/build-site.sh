@@ -1,7 +1,7 @@
 #!/bin/sh
 # Puts the static files of the web version in site/: the emulator, the official arm64 `puy`
-# (compressed) for the page that runs one program, the image of Linux and a snapshot of it for the
-# other page, and the licenses of all of it.
+# (compressed) for the view that runs one program, the image of Linux and a snapshot of it for the
+# other view, and the licenses of all of it.
 #
 # IMAGE names the kernel (images/linux.Image by default); its versions are in the file next to it
 # with .json, and the license texts of what it contains in the one with .licenses.txt. SOURCES is
@@ -64,7 +64,7 @@ versions = [
     puy('Puy(エミュレーターの実行環境)', [('すべての表示', 'puy-runtime-web')]),
     puy('Puy(中で動く arm64 Linux 版)', [(f, f'puy-linux-arm64-{f}') for f in ('LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES')]),
 ]
-# What only the page with Linux has
+# What only the view with Linux has
 linux = [
     part('xterm.js', xterm, 'MIT', 'https://github.com/xtermjs/xterm.js', 'xterm'),
     part('@xterm/addon-fit', fit, 'MIT', 'https://github.com/xtermjs/xterm.js', 'xterm-addon-fit'),
@@ -73,7 +73,7 @@ for name in json.load(open(image)):
     if not name['name'].startswith('Puy'):
         texts = [{'title': 'ライセンス', 'path': 'licenses/linux-image.txt'}] if sources else []
         linux.append({**name, 'texts': texts})
-json.dump({'versions': versions + [{**v, 'linux': True} for v in linux], 'sources': sources},
+json.dump({'versions': versions + linux, 'sources': sources},
           sys.stdout, ensure_ascii=False, indent=1)
 P
 # Every text must be there

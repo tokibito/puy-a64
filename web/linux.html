@@ -2,42 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>puy-arm: ブラウザーで動く arm64 Linux と Puy</title>
-<link rel="stylesheet" href="xterm/xterm.css">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="linux.css">
-<script src="xterm/xterm.js" defer></script>
-<script src="xterm/addon-fit.js" defer></script>
-<script src="linux.js" type="module"></script>
+<title>puy-arm</title>
+<!-- Linux was here before it became the first page -->
+<script>location.replace("./" + location.search);</script>
+<meta http-equiv="refresh" content="0; url=./">
 </head>
-<body>
-<main>
-  <h1>puy-arm: Linux</h1>
-  <nav aria-label="ページ"><a href="./">プログラムを 1 つ動かす</a><a href="linux.html" aria-current="page">Linux を動かす</a></nav>
-  <p class="about">Object Pascal(<a href="https://github.com/puy-lang/puy">Puy</a>)だけで書いた arm64 エミュレーターの上で、本物の Linux が動いています。中には公式リリースの arm64 Linux 版 <code>puy</code> が入っていて、コンパイルもビルドもできます。すべてブラウザーの中で動き、変更は保存されません。</p>
-  <div id="bar">
-    <span id="status" role="status">読み込んでいます…</span>
-    <button id="boot" type="button">最初から起動<span class="wide">する</span></button>
-    <button id="resume" type="button"><span class="wide">起動済みの状態に</span>戻す</button>
-  </div>
-  <div id="terminal"></div>
-  <p class="note about">例: <code>puy run hello.pas</code>、<code>puy build primes.pas &amp;&amp; ./primes</code>、<code>cd greeting &amp;&amp; puy test &amp;&amp; puy build</code>。エミュレーターなので、標準ライブラリを多く使うプログラムのコンパイルには数秒から十数秒かかります。</p>
-  <div id="keys" role="toolbar" aria-label="キー">
-    <button type="button" data-key="esc">Esc</button>
-    <button type="button" data-key="tab">Tab</button>
-    <button type="button" data-key="ctrl" aria-pressed="false">Ctrl</button>
-    <button type="button" data-key="left" aria-label="左">←</button>
-    <button type="button" data-key="down" aria-label="下">↓</button>
-    <button type="button" data-key="up" aria-label="上">↑</button>
-    <button type="button" data-key="right" aria-label="右">→</button>
-  </div>
-</main>
-<footer>
-  <p class="about-small">Object Pascal(<a href="https://github.com/puy-lang/puy">Puy</a>)だけで書いた arm64 エミュレーターの上で、本物の Linux が動いています。中には公式リリースの arm64 Linux 版 <code>puy</code> が入っていて、コンパイルもビルドもできます。すべてブラウザーの中で動き、変更は保存されません。<a href="./">プログラムを 1 つ動かすページ</a>もあります。</p>
-  <h2>バージョンとライセンス</h2>
-  <ul id="versions"></ul>
-  <p id="sources">イメージ(Linux、BusyBox、musl)に対応するソースコード一式とビルドの設定は、<a id="source" href="https://github.com/tokibito/puy-arm/releases">リリースの linux-sources.tar</a> にあります。</p>
-</footer>
-</body>
+<body><a href="./">puy-arm</a></body>
 </html>
